@@ -331,7 +331,12 @@
       var dt = [].filter.call(document.querySelectorAll('dt'), function (x) { return RE.test(txt(x)) && /필수/.test(txt(x)); })[0];
       return dt ? (dt.closest('dl') || dt.parentNode) : null;
     }
-    var no = reserveNo(); if (!no || !boxEl()) return;
+    var no = reserveNo();
+    if (!no || !boxEl()) {                                         // 휴대폰은 구매 창 상자가 화면이 뜬 뒤에 그려짐 → 1초 간격 8번 다시
+      window.__dbhRsvTry = (window.__dbhRsvTry || 0) + 1;
+      if (window.__dbhRsvTry < 9) setTimeout(reserveHint, 1000);
+      return;
+    }
     window.__dbhRsv = 1;
     function chosen() { return [].some.call(document.querySelectorAll('input[name^="addGoodsNo"]'), function (x) { return x.value === no; }); }
     var st = document.createElement('style');
