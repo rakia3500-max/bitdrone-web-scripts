@@ -84,7 +84,7 @@
 
   // C: 주문하러 온 로그인 화면
   function guestUp() {
-    if (path.indexOf('/member/login') < 0 || document.querySelector('.dbh-c')) return;
+    if (path.indexOf('/member/login') < 0 || document.querySelector('.dbh-c') || /[?&]dbhJoin=1/.test(location.search)) return;
     var g = [].filter.call(document.querySelectorAll('a,button'), function (b) { return txt(b).replace(/\s/g, '') === '비회원주문하기'; })[0];
     var sub = document.querySelector('.member_login_btn');
     if (!g || !sub) return;
@@ -244,7 +244,7 @@
 
   // 2026-11-18 C-PC: PC 로그인 화면 — 휴대폰 C와 같은 뜻, PC는 로그인 상자 맨 위에 큰 상자로
   function guestUpPc() {
-    if (path.indexOf('/member/login') < 0 || document.querySelector('.dbh-gp')) return;
+    if (path.indexOf('/member/login') < 0 || document.querySelector('.dbh-gp') || /[?&]dbhJoin=1/.test(location.search)) return;
     var g = document.querySelector('.nonmember_join_box button, .nonmember_join_box a');
     var box = document.querySelector('.member_login_box');
     if (!g || !box || txt(g).replace(/\s/g, '') !== '비회원주문하기') return;   // '바로 구매'로 온 화면에만 있음
@@ -281,7 +281,7 @@
     if (path.indexOf('/member/') < 0) return;
     var v; try { v = JSON.parse(ss.getItem(K) || 'null'); } catch (e) { v = null; }
     if (!v || !/^\d+$/.test(v.no || '') || Date.now() - v.t > 3 * 3600 * 1000) return;
-    var to = '/member/login.php?returnUrl=' + encodeURIComponent(location.origin + '/goods/goods_view.php?goodsNo=' + v.no);
+    var to = '/member/login.php?returnUrl=' + encodeURIComponent(location.origin + '/goods/goods_view.php?goodsNo=' + v.no) + '&dbhJoin=1';   // dbhJoin: 가입에서 온 로그인(비회원 주문 상자 숨김)
     if (path.indexOf('/member/join_ok') >= 0) {                              // ② 가입 완료 화면 '로그인' 단추
       [].forEach.call(document.querySelectorAll('a,button'), function (b) {
         if (!/로그인/.test(txt(b))) return;
@@ -304,6 +304,13 @@
     if (u.indexOf(location.origin + '/goods/goods_view.php?goodsNo=') !== 0) return;
     var f = document.querySelector('#formLogin input[name=returnUrl], form[action*="login_ps"] input[name=returnUrl]');
     if (f && !f.value) f.value = encodeURIComponent(u);
+    // 가입하고 막 로그인하러 온 손님에겐 고도몰이 returnUrl 때문에 띄우는 '비회원 주문하기' 상자가 필요 없음 → 숨김(로그인 칸이 맨 위로)
+    if (/[?&]dbhJoin=1/.test(location.search)) {
+      [].forEach.call(document.querySelectorAll('.nonmember_join_box, form[action*="member_ps"] input[value=guest]'), function (x) {
+        var b = x.tagName === 'INPUT' ? x.closest('form') : x; if (b) b.style.display = 'none';
+      });
+      [].forEach.call(document.querySelectorAll('h3,h4,strong,p,legend'), function (e) { if (/^비회원 주문(하기)?$/.test(txt(e))) e.style.display = 'none'; });
+    }
   }
 
   // 2026-11-18 P: 단품(부품) 상품에 세트 안내 — 상품 번호: [안내 글, [[링크 글, 상품 번호], …]]
