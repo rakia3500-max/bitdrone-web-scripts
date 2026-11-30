@@ -25,6 +25,7 @@
    P(11-18): 단품 상품(MIC3 송신기 1373)에 '수신기·케이스 없음 + 세트 보기' 줄 (네이버에서 세트로 알고 왔다가 1분 안에 나감)
    W(11-23): 필기 기출문제 화면 위·끝에 '입문 드론 보기 · 자격증·교육 카톡 상담' 줄 (11-22 녹화, 37분 문제만 풀고 나감)
    Y(11-23): 산업용 상품 PC 상세 — 내려가면 화면 아래 띠(가격·카톡 견적 요청·전화·구매하기) (11-22 녹화 1572)
+   Z(11-30): 회원가입·로그인 뒤 첫 화면 대신 보던 상품 화면으로 — 상품 번호만 이 탭 sessionStorage에, 가입 완료 '로그인'·가입에서 온 로그인 화면에 returnUrl, 네이버 단추 숨은 칸도
    개인정보·쿠키를 읽거나 밖으로 보내지 않음. 화면 글자·배치만 바꿈. 빼면 원래대로. */
 (function () {
   var FREE = 50000;
@@ -265,6 +266,44 @@
         if (n.nodeType === 3 && /\/data\//.test(n.textContent)) n.textContent = ' > ' + (path.indexOf('/member/login') >= 0 ? '로그인' : '회원');
       });
     });
+  }
+
+  // 2026-11-30 Z: 가입·로그인 뒤 보던 상품으로 (11-25·11-29 휴대폰 녹화 1442: 가입 완료 → 로그인 → 첫 화면으로 떨어져 상품을 다시 찾음)
+  //   고도몰 로그인 화면은 돌아갈 곳을 들어온 화면으로 정함 → 가입 완료에서 오면 첫 화면. 상품 번호만 탭 sessionStorage에 적어 두고 returnUrl 로 붙임.
+  function backToGoods() {
+    var K = 'dbhBackGoods', ss;
+    try { ss = window.sessionStorage; ss.getItem(K); } catch (e) { return; }
+    if (path.indexOf('goods_view') >= 0) {                                  // ① 보던 상품 적어 두기
+      var no = (location.search.match(/goodsNo=(\d+)/) || [])[1];
+      if (no) ss.setItem(K, JSON.stringify({ no: no, t: Date.now() }));
+      return;
+    }
+    if (path.indexOf('/member/') < 0) return;
+    var v; try { v = JSON.parse(ss.getItem(K) || 'null'); } catch (e) { v = null; }
+    if (!v || !/^\d+$/.test(v.no || '') || Date.now() - v.t > 3 * 3600 * 1000) return;
+    var to = '/member/login.php?returnUrl=' + encodeURIComponent(location.origin + '/goods/goods_view.php?goodsNo=' + v.no);
+    if (path.indexOf('/member/join_ok') >= 0) {                              // ② 가입 완료 화면 '로그인' 단추
+      [].forEach.call(document.querySelectorAll('a,button'), function (b) {
+        if (!/로그인/.test(txt(b))) return;
+        if (b.tagName === 'A') b.setAttribute('href', to);
+        b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); location.href = to; }, true);
+      });
+      return;
+    }
+    if (path.indexOf('/member/login') >= 0 && !/[?&]returnUrl=/.test(location.search) &&
+        /\/member\/(join|member_ps)/.test(document.referrer || '')) {          // ③ 가입 쪽에서 온 로그인 화면
+      location.replace(to);
+    }
+  }
+  // ④ 네이버 단추(gd_naver.js)는 로그인 폼의 숨은 칸 returnUrl 을 읽는데, 주소에 returnUrl 을 붙이면 고도몰이 그 칸을 비워 둠
+  //   → 주소의 returnUrl 이 우리 몰 상품 화면이고 칸이 비었을 때만 채움(고도몰이 평소 넣는 모양 그대로 인코딩). 아이디 로그인·카카오는 원래 그 주소로 감.
+  function fillLoginReturn() {
+    if (path.indexOf('/member/login') < 0) return;
+    var m = location.search.match(/[?&]returnUrl=([^&]+)/); if (!m) return;
+    var u; try { u = decodeURIComponent(m[1]); } catch (e) { return; }
+    if (u.indexOf(location.origin + '/goods/goods_view.php?goodsNo=') !== 0) return;
+    var f = document.querySelector('#formLogin input[name=returnUrl], form[action*="login_ps"] input[name=returnUrl]');
+    if (f && !f.value) f.value = encodeURIComponent(u);
   }
 
   // 2026-11-18 P: 단품(부품) 상품에 세트 안내 — 상품 번호: [안내 글, [[링크 글, 상품 번호], …]]
@@ -679,7 +718,7 @@
     try { searchStrip(); setTimeout(searchStrip, 1500); } catch (e) {}
     try { quoteCart(); } catch (e) {}
     try { partPicsLater(); } catch (e) {}
-    [qaHelp, crumbFix, couponHelp, crumbLogin, setGuide].forEach(function (f) { try { f(); } catch (e) {} });   // PC·휴대폰 모두
+    [qaHelp, crumbFix, couponHelp, crumbLogin, backToGoods, fillLoginReturn, setGuide].forEach(function (f) { try { f(); } catch (e) {} });   // PC·휴대폰 모두
     if (!mob) { try { guestUpPc(); } catch (e) {} }
     if (!mob) { try { quoteGoods(); } catch (e) {} }
     if (!mob) { try { indBar(); setTimeout(indBar, 2000); } catch (e) {} }
