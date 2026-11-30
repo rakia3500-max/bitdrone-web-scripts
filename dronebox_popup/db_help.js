@@ -26,6 +26,7 @@
    W(11-23): 필기 기출문제 화면 위·끝에 '입문 드론 보기 · 자격증·교육 카톡 상담' 줄 (11-22 녹화, 37분 문제만 풀고 나감)
    Y(11-23): 산업용 상품 PC 상세 — 내려가면 화면 아래 띠(가격·카톡 견적 요청·전화·구매하기) (11-22 녹화 1572)
    Z(11-30): 회원가입·로그인 뒤 첫 화면 대신 보던 상품 화면으로 — 상품 번호만 이 탭 sessionStorage에, 가입 완료 '로그인'·가입에서 온 로그인 화면에 returnUrl, 네이버 단추 숨은 칸도
+   U(11-30): 예약 판매 필수 상자('입고 후 순차배송') 위 안내 줄 + 안 고르고 네이버페이 누르면 상자로 안내(1442 등)
    개인정보·쿠키를 읽거나 밖으로 보내지 않음. 화면 글자·배치만 바꿈. 빼면 원래대로. */
 (function () {
   var FREE = 50000;
@@ -311,6 +312,59 @@
       });
       [].forEach.call(document.querySelectorAll('h3,h4,strong,p,legend'), function (e) { if (/^비회원 주문(하기)?$/.test(txt(e))) e.style.display = 'none'; });
     }
+  }
+
+  // 2026-11-30 U: 예약 판매(입고 후 순차배송) 필수 상자 안내 (11-29 녹화 1442: 상자를 안 고르고 네이버페이 → 반응 없음 3명)
+  //   상자 위 안내 줄 + 안 고르고 네이버페이를 누르면 상자로 옮겨 빨간 테두리·안내. 고르면 원래대로. 대신 골라 주지 않음.
+  function reserveHint() {
+    if (path.indexOf('goods_view') < 0 || window.__dbhRsv) return;
+    var RE = /입고\s*후\s*순차배송/;
+    function reserveNo() {                                         // 예약 판매 추가상품 번호(휴대폰 li data, PC option 값)
+      var li = [].filter.call(document.querySelectorAll('li[data-add-goods-no]'), function (x) { return RE.test(txt(x)); })[0];
+      if (li) return li.getAttribute('data-add-goods-no');
+      var op = [].filter.call(document.querySelectorAll('select[name^="addGoodsInput"] option'), function (x) { return RE.test(x.text); })[0];
+      return op ? (op.value.match(/^(\d+)/) || [])[1] : null;
+    }
+    function boxEl() {                                             // 상자(휴대폰 단추 / PC 줄)
+      var b = [].filter.call(document.querySelectorAll('.js_add_goods_select'), function (x) { return RE.test(txt(x)) && /필수/.test(txt(x)); })[0];
+      if (b) return b.closest('li') || b;
+      var dt = [].filter.call(document.querySelectorAll('dt'), function (x) { return RE.test(txt(x)) && /필수/.test(txt(x)); })[0];
+      return dt ? (dt.closest('dl') || dt.parentNode) : null;
+    }
+    var no = reserveNo(); if (!no || !boxEl()) return;
+    window.__dbhRsv = 1;
+    function chosen() { return [].some.call(document.querySelectorAll('input[name^="addGoodsNo"]'), function (x) { return x.value === no; }); }
+    var st = document.createElement('style');
+    st.textContent = '.dbh-rsv{margin:8px 0;padding:9px 12px;font-size:13px;line-height:1.5;color:#5C3B00;background:#FFF7E6;border:1px solid #F5D29A;border-radius:6px;text-align:left}.dbh-rsv b{color:#8A5300}' +
+      '.dbh-rsv.on{color:#B42318;background:#FEF3F2;border-color:#F04438}.dbh-rsv-hl{outline:2px solid #F04438;outline-offset:2px;border-radius:4px}';
+    document.head.appendChild(st);
+    var MSG = '<b>입고 후 순차배송 상품</b>이에요. 아래 상자에서 \'입고 후 순차배송\'을 고르면 바로구매·네이버페이로 주문할 수 있어요.';
+    function hint() {                                              // ① 안내 줄(구매 창이 다시 그려져도 한 번만)
+      var bx = boxEl(); if (!bx) return;
+      var old = bx.previousElementSibling;
+      if (old && old.classList.contains('dbh-rsv')) {                // 고른 뒤엔 빨간 안내를 원래 글로
+        if (chosen() && old.classList.contains('on')) { old.classList.remove('on'); old.innerHTML = MSG; }
+        return;
+      }
+      var h = document.createElement(bx.tagName === 'LI' ? 'li' : 'div'); h.className = 'dbh-rsv';
+      h.innerHTML = MSG;
+      bx.parentNode.insertBefore(h, bx);
+    }
+    hint(); setTimeout(hint, 1500); document.addEventListener('click', function () { setTimeout(hint, 300); }, true);
+    document.addEventListener('click', function (e) {             // ② 안 고르고 네이버페이
+      var n = e.target.closest && e.target.closest('.npay_button, .npay_button_box, .npay_storebtn_bx, .naver_pay, .js_naver_btn');
+      if (!n || chosen()) return;
+      e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      var open = [].filter.call(document.querySelectorAll('a,button'), function (x) { return x.offsetParent && /^(바로구매|구매하기)$/.test(txt(x)); })[0];
+      if (!boxEl() || !boxEl().offsetParent) { if (open) open.click(); }   // 휴대폰: 구매 창이 닫혀 있으면 열기
+      setTimeout(function () {
+        hint(); var bx = boxEl(); if (!bx) return;
+        bx.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        bx.classList.add('dbh-rsv-hl'); setTimeout(function () { bx.classList.remove('dbh-rsv-hl'); }, 2500);
+        var h = bx.previousElementSibling;
+        if (h && h.classList.contains('dbh-rsv')) { h.classList.add('on'); h.innerHTML = '먼저 아래 상자에서 <b>\'입고 후 순차배송\'</b>을 골라 주세요. 고르면 네이버페이로 주문할 수 있어요.'; }
+      }, 350);
+    }, true);
   }
 
   // 2026-11-18 P: 단품(부품) 상품에 세트 안내 — 상품 번호: [안내 글, [[링크 글, 상품 번호], …]]
@@ -725,7 +779,7 @@
     try { searchStrip(); setTimeout(searchStrip, 1500); } catch (e) {}
     try { quoteCart(); } catch (e) {}
     try { partPicsLater(); } catch (e) {}
-    [qaHelp, crumbFix, couponHelp, crumbLogin, backToGoods, fillLoginReturn, setGuide].forEach(function (f) { try { f(); } catch (e) {} });   // PC·휴대폰 모두
+    [qaHelp, crumbFix, couponHelp, crumbLogin, backToGoods, fillLoginReturn, reserveHint, setGuide].forEach(function (f) { try { f(); } catch (e) {} });   // PC·휴대폰 모두
     if (!mob) { try { guestUpPc(); } catch (e) {} }
     if (!mob) { try { quoteGoods(); } catch (e) {} }
     if (!mob) { try { indBar(); setTimeout(indBar, 2000); } catch (e) {} }
