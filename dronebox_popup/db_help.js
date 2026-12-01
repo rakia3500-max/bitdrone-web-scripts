@@ -47,7 +47,8 @@
       'select[name^="addGoodsInput"]+.chosen-container .chosen-results li[data-option-array-index="0"]{display:none}' +
       'a.kakaoChatPc.dbh-d{width:46px!important;height:46px!important;overflow:hidden!important;right:8px!important;bottom:178px!important;border-radius:50%!important}' +
       'a.kakaoChatPc.dbh-d img{width:108px!important;max-width:none!important;margin:0!important}' +
-      '.dbh-b{margin:8px 0;padding:8px 12px;font-size:13px;line-height:1.5;color:#333D4B;background:#F2FBF5;border:1px solid #C3E6CB;border-radius:6px;text-align:left}.dbh-b b{color:#03A94D}' +
+      '.dbh-b,.dbh-npc{margin:8px 0;padding:8px 12px;font-size:13px;line-height:1.5;color:#333D4B;background:#F2FBF5;border:1px solid #C3E6CB;border-radius:6px;text-align:left}.dbh-b b,.dbh-npc b{color:#03A94D}' +
+      '.dbh-npp{display:inline-block;margin-top:4px;font-size:12.5px;color:#333D4B}.dbh-npp i{font-style:normal;color:#8B95A1}' +
       '.dbh-c{display:block;margin:10px 0 0;padding:13px 0;border:1.5px solid #1C88CB;color:#1C88CB!important;background:#fff;text-align:center;font-size:16px;font-weight:700;text-decoration:none}' +
       '.dbh-c small{display:block;font-size:12.5px;font-weight:400;color:#6B7684;margin-top:2px}' +
       '.dbh-e{margin:12px 20px 4px;padding:10px 12px;background:#EAF6FC;border-radius:8px;font-size:14px;color:#191F28}.dbh-e b{color:#1C88CB}' +
@@ -79,8 +80,25 @@
     if (!outer || !outer.parentNode) return;
     var cp = !!document.querySelector('.coupon_apply_btn');
     var n = document.createElement('div'); n.className = 'dbh-b';
-    n.innerHTML = '<b>로그인 없이</b> 바로구매·네이버페이로 살 수 있어요.' + (cp ? '<br><span style="color:#6B7684">(쿠폰적용은 회원 전용이에요)</span>' : '');
+    n.innerHTML = '<b>로그인 없이</b> 바로구매·네이버페이로 살 수 있어요.' + (cp ? '<br><span style="color:#6B7684">(쿠폰적용은 회원 전용이에요)</span>' : '') + npPt();
     outer.parentNode.insertBefore(n, outer);
+  }
+  // 2026-12-01 NP: 네이버페이로 사면 네이버페이 포인트(네이버 부담, 판매자 추가 0%)가 붙는다는 안내 한 줄.
+  //   12-01 1564 네이버페이 주문서 확인: 기본적립 1%(895,000원 → 8,950원) + 머니 결제 시 추가 적립. 금액은 1개 기준 판매가 1% 버림.
+  function npPt() {
+    var pi = document.querySelector('input[name="set_goods_price"]'), p = pi ? +String(pi.value).replace(/[^0-9.]/g, '') : 0;
+    var amt = p > 0 ? Math.floor(p / 100).toLocaleString('ko-KR') + '원' : '';
+    return '<br><span class="dbh-npp">네이버페이 결제 시 <b>네이버페이 포인트 1%' + (amt ? '(' + amt + ')' : '') + '</b> 기본 적립 · 머니 결제 시 추가 적립 <i>(네이버 기준)</i></span>';
+  }
+  // PC는 초록 안내 상자(B)가 없어 네이버페이 단추(.pay_box .naver_pay) 바로 위에 같은 한 줄만 둔다. 네이버페이 단추가 없는 상품(견적 등)은 안 함.
+  function npPc(k) {
+    if (path.indexOf('goods_view') < 0 || document.querySelector('.dbh-npc')) return;
+    var nb = document.querySelector('.pay_box .naver_pay');
+    if (!nb) return;
+    if (!nb.offsetParent || !nb.querySelector('.npay_storebtn_bx, a')) { k = (k || 0) + 1; if (k < 6) setTimeout(function () { npPc(k); }, 1000); return; }   // 네이버페이 단추는 늦게 그려짐
+    var n = document.createElement('div'); n.className = 'dbh-npc';   // dbh-b 이름은 휴대폰 견적 줄(quoteGoods)이 찾으므로 따로
+    n.innerHTML = npPt().replace(/^<br>/, '');
+    nb.parentNode.insertBefore(n, nb);
   }
 
   // C: 주문하러 온 로그인 화면
@@ -786,6 +804,7 @@
     try { partPicsLater(); } catch (e) {}
     [qaHelp, crumbFix, couponHelp, crumbLogin, backToGoods, fillLoginReturn, reserveHint, setGuide].forEach(function (f) { try { f(); } catch (e) {} });   // PC·휴대폰 모두
     if (!mob) { try { guestUpPc(); } catch (e) {} }
+    if (!mob) { try { npPc(); } catch (e) {} }
     if (!mob) { try { quoteGoods(); } catch (e) {} }
     if (!mob) { try { indBar(); setTimeout(indBar, 2000); } catch (e) {} }
     if (!mob) return;                         // B·C·D·E는 휴대폰 화면만 (X는 CSS로 PC도)

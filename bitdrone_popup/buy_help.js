@@ -111,7 +111,7 @@
     var cs = val(rCs), tel = (cs.match(/0\d{1,2}-\d{3,4}-\d{4}/) || [TEL])[0];
     function info(t) {
       var c = t.className, w = t.innerText || t.textContent || '';
-      if (/\bpt\b/.test(c)) return ['적립금 ' + val(rPt), '회원 일반결제 시 적립 (비회원·네이버페이 주문은 적립 안 됨)'];
+      if (/\bpt\b/.test(c)) return ['적립금 ' + val(rPt), '회원 일반결제 시 적립 (네이버페이 주문은 쇼핑몰 적립금 대신 네이버페이 포인트 1% 기본 적립)'];
       if (/\bvis\b|\bedu\b/.test(c)) return [val(rVisit), rShip ? '택배 배송 ' + val(rShip) : '', cs];
       if (/무료배송/.test(w)) return ['배송비 ' + val(rShip)];
       if (/납품 서류/.test(w)) return ['구매서류 ' + val(rDoc)];
@@ -155,6 +155,12 @@
     var ref = dt;
     [].slice.call(dt.querySelectorAll('div[class*="prd_tab0"]')).forEach(function (s) { ref.parentNode.insertBefore(s, ref.nextSibling); ref = s; });
   }
+  // 2026-12-01 NP: 네이버페이로 사면 쇼핑몰 적립금 대신 네이버페이 포인트(네이버 부담, 판매자 추가 0%)가 붙는다는 안내 한 줄.
+  //   12-01 795 네이버페이 주문서 확인: 기본적립 1%(895,000원 → 8,950원) + 머니 결제 시 추가 적립. 금액은 1개 기준 판매가 1% 버림.
+  function npPt(p) {
+    var amt = p > 0 ? Math.floor(p / 100).toLocaleString('ko-KR') + '원' : '';
+    return '<br><span class="bdh-npp">네이버페이 결제 시 <b>네이버페이 포인트 1%' + (amt ? '(' + amt + ')' : '') + '</b> 기본 적립 · 머니 결제 시 추가 적립 <i>(네이버 기준)</i></span>';
+  }
   function run() {
     try { fixTabs(); } catch (e) {}
     try { infoTiles(); } catch (e) {}
@@ -163,6 +169,7 @@
     var css = document.createElement('style');
     css.textContent =
       '.bdh-np{margin:10px 0 6px;font-size:13px;line-height:1.5;color:#333D4B;background:#F2FBF5;border:1px solid #C3E6CB;padding:8px 12px;border-radius:6px}.bdh-np b{color:#03A94D}' +
+      '.bdh-npp{display:inline-block;margin-top:4px;font-size:12.5px;color:#333D4B}.bdh-npp i{font-style:normal;color:#8B95A1}' +
       '.bdh-q{margin:12px 0 4px;border:1.5px solid #191F28;border-radius:10px;overflow:hidden;background:#fff}' +
       '.bdh-q h4{margin:0;padding:10px 14px;background:#F2F4F6;color:#191F28;font-size:14.5px;font-weight:700}' +
       '.bdh-q ul{margin:0;padding:10px 14px 4px;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;color:#333D4B}' +
@@ -188,7 +195,7 @@
     var quote = String(window.product_price_content || '') === '1';
     var note = document.createElement('div');
     note.className = 'bdh-np';
-    note.innerHTML = '<b>로그인 없이</b> 아래 네이버페이로 바로 구매할 수 있어요.<br><span style="color:#6B7684">(회원 로그인 상태에서는 일반결제 · 적립금 적립)</span>';
+    note.innerHTML = '<b>로그인 없이</b> 아래 네이버페이로 바로 구매할 수 있어요.<br><span style="color:#6B7684">(회원 로그인 상태에서는 일반결제 · 적립금 적립)</span>' + npPt(parseInt(window.product_price || '0', 10) || 0);
     if (quote) { var tp = document.getElementById('totalPrice'); if (tp) tp.style.display = 'none'; }
     else npay.parentNode.insertBefore(note, npay);
     // 2026-11-13 U: PC 아래 고정 띠가 견적 상품에도 '장바구니 담기 / 바로 구매하기'라 손님이 띠를 거듭 누름(11-12 535 녹화 3번)
