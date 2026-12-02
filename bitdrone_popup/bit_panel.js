@@ -24,7 +24,7 @@
     var head = document.querySelector('#infoArea .headingArea');
     if (!head) return;
     var had = head.querySelector('.bdp');
-    if (had) { var lm = head.querySelector('.summary_desc .bdh-more'); if (lm) had.appendChild(lm); return; }   // 링크가 늦게 붙은 경우
+    if (had) { var lm = head.querySelector('.summary_desc .bdh-more'); if (lm) had.appendChild(lm); fold(D); return; }   // 링크가 늦게 붙은 경우 · 12-02 아이콘 칸(.ivc)이 늦게 생기면 구성품 칸도 이때 넣음
     var sum = head.querySelector('.summary_desc');
     var box = document.createElement('div'); box.className = 'bdp';
     box.innerHTML = '<p>' + esc(D.intro) + '</p>' + (D.chips && D.chips.length ? '<div class="c">' + D.chips.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '');
@@ -32,6 +32,9 @@
       var more = sum.querySelector('.bdh-more'); if (more) box.appendChild(more);   // '구성·사양 자세히' 링크는 살림
       sum.parentNode.insertBefore(box, sum); sum.style.display = 'none';
     } else head.appendChild(box);
+    fold(D);
+  }
+  function fold(D) {
     var ivc = document.querySelector('#infoArea .ivc');
     if (D.box && D.box.length && ivc && !document.querySelector('.bdp-f')) {
       var f = document.createElement('div'); f.className = 'bdp-f';
@@ -43,6 +46,6 @@
   }
   fetch(BASE + m[1] + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (D) {
     if (!D || !D.intro) return;
-    render(D); setTimeout(function () { render(D); }, 1500); setTimeout(function () { render(D); }, 4000);   // 구매 도움 스크립트가 늦게 그림
+    render(D); setTimeout(function () { render(D); }, 1500); setTimeout(function () { render(D); }, 4000); setTimeout(function () { render(D); }, 8000); setTimeout(function () { render(D); }, 15000);   // 구매 도움 스크립트가 늦게 그림(12-02 8·15초 추가)
   }).catch(function () {});
 })();
