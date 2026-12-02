@@ -27,6 +27,7 @@
    Y(11-23): 산업용 상품 PC 상세 — 내려가면 화면 아래 띠(가격·카톡 견적 요청·전화·구매하기) (11-22 녹화 1572)
    Z(11-30): 회원가입·로그인 뒤 첫 화면 대신 보던 상품 화면으로 — 상품 번호만 이 탭 sessionStorage에, 가입 완료 '로그인'·가입에서 온 로그인 화면에 returnUrl, 네이버 단추 숨은 칸도
    U(11-30): 예약 판매 필수 상자('입고 후 순차배송') 위 안내 줄 + 안 고르고 네이버페이 누르면 상자로 안내(1442 등)
+   U2(12-02): 상자 이름이 '예약 판매 (필수)'이고 고를 값이 '입고 후 순차배송'인 상품(동글 1254)에도 U가 붙게
    F(12-02): 산업용 배터리(TB100 1321·TB65 1122) 상세 첫 화면 '맞는 기체' 표 + TB65 화면엔 TB60·TB65 섞어 쓰기 주의 줄
    Q(12-02): 산업용 상세 '총 상품금액' 바로 위 '법인·공공기관 견적서·구매 서류 바로 받기 · 전화 / 견적 문의(카톡)' 줄 (PC 합계 상자·휴대폰 구매 창, 12-01 녹화 1271)
    개인정보·쿠키를 읽거나 밖으로 보내지 않음. 화면 글자·배치만 바꿈. 빼면 원래대로. */
@@ -339,6 +340,7 @@
   function reserveHint() {
     if (path.indexOf('goods_view') < 0 || window.__dbhRsv) return;
     var RE = /입고\s*후\s*순차배송/;
+    var BOX = /입고\s*후\s*순차배송|예약\s*판매/;                    // 12-02 U2: 상자 이름이 '예약 판매 (필수)'인 상품(1254)도
     function reserveNo() {                                         // 예약 판매 추가상품 번호(휴대폰 li data, PC option 값)
       var li = [].filter.call(document.querySelectorAll('li[data-add-goods-no]'), function (x) { return RE.test(txt(x)); })[0];
       if (li) return li.getAttribute('data-add-goods-no');
@@ -346,9 +348,9 @@
       return op ? (op.value.match(/^(\d+)/) || [])[1] : null;
     }
     function boxEl() {                                             // 상자(휴대폰 단추 / PC 줄)
-      var b = [].filter.call(document.querySelectorAll('.js_add_goods_select'), function (x) { return RE.test(txt(x)) && /필수/.test(txt(x)); })[0];
+      var b = [].filter.call(document.querySelectorAll('.js_add_goods_select'), function (x) { return BOX.test(txt(x)) && /필수/.test(txt(x)); })[0];
       if (b) return b.closest('li') || b;
-      var dt = [].filter.call(document.querySelectorAll('dt'), function (x) { return RE.test(txt(x)) && /필수/.test(txt(x)); })[0];
+      var dt = [].filter.call(document.querySelectorAll('dt'), function (x) { return BOX.test(txt(x)) && /필수/.test(txt(x)); })[0];
       return dt ? (dt.closest('dl') || dt.parentNode) : null;
     }
     var no = reserveNo();
