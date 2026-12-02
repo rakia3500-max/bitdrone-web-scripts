@@ -27,6 +27,7 @@
    Y(11-23): 산업용 상품 PC 상세 — 내려가면 화면 아래 띠(가격·카톡 견적 요청·전화·구매하기) (11-22 녹화 1572)
    Z(11-30): 회원가입·로그인 뒤 첫 화면 대신 보던 상품 화면으로 — 상품 번호만 이 탭 sessionStorage에, 가입 완료 '로그인'·가입에서 온 로그인 화면에 returnUrl, 네이버 단추 숨은 칸도
    U(11-30): 예약 판매 필수 상자('입고 후 순차배송') 위 안내 줄 + 안 고르고 네이버페이 누르면 상자로 안내(1442 등)
+   F(12-02): 산업용 배터리(TB100 1321·TB65 1122) 상세 첫 화면 '맞는 기체' 표 + TB65 화면엔 TB60·TB65 섞어 쓰기 주의 줄
    개인정보·쿠키를 읽거나 밖으로 보내지 않음. 화면 글자·배치만 바꿈. 빼면 원래대로. */
 (function () {
   var FREE = 50000;
@@ -793,8 +794,46 @@
     window.addEventListener('scroll', chk, { passive: true }); chk();
   }
 
+  // 2026-12-02 F: 산업용 배터리 '맞는 기체' 표 (12-01 녹화: TB100 1321·TB65 1122를 1시간·3번 오가며 비교, 주문 없음 — 사장님 "섞어쓰기 주의 올려")
+  //   호환 출처: DJI 스토어 상품 페이지 호환 칸 — TB100: Matrice 400 / TB65: Matrice 350 RTK, Matrice 300 RTK.
+  //   주의 줄 출처: DJI M350 RTK FAQ(TB60·TB65 섞어 쓰지 말 것). PC는 판매가 줄 바로 위, 휴대폰은 가격 바로 밑. 배터리를 늘릴 땐 FIT 에 한 줄.
+  var FIT = [   // [배터리, 상품 번호(1000000000+), 맞는 기체(PC), 맞는 기체(휴대폰 짧게), 그 상품 화면에서만 보일 주의]
+    ['TB100', 1321, 'Matrice 400 (M400)', 'M400', ''],
+    ['TB65', 1122, 'Matrice 350 RTK · Matrice 300 RTK', 'M350 RTK · M300 RTK', 'M300 RTK에서 쓸 때 <b>TB60과 TB65를 한 기체에 섞어 끼우지 마세요</b> (DJI 안내)']
+  ];
+  function fitTable() {
+    if (path.indexOf('goods_view') < 0 || document.getElementById('dbh-fit')) return;
+    var no = +((location.search.match(/goodsNo=10*(\d+)/) || [])[1] || 0), cur = FIT.filter(function (r) { return r[1] === no; })[0];
+    if (!cur) return;
+    var at = mob ? document.querySelector('.detail_info_top .price_box') : document.querySelector('.item_detail_list > dl.item_price');
+    if (!at) return;
+    if (!document.getElementById('dbh-fit-css')) {
+      var st = document.createElement('style'); st.id = 'dbh-fit-css';
+      st.textContent = '#dbh-fit{margin:10px 0 12px;border:1px solid #D9E3EC;border-radius:8px;overflow:hidden;font-size:13px;color:#333D4B;text-align:left;background:#fff}' +
+        '#dbh-fit .h{padding:7px 12px;background:#F4F7FA;font-weight:700;color:#191F28;font-size:13px}#dbh-fit .h small{font-weight:400;color:#8B95A1;margin-left:6px;font-size:11.5px}' +
+        '#dbh-fit table{width:100%;border-collapse:collapse;table-layout:fixed}#dbh-fit td{padding:8px 12px;border-top:1px solid #EEF1F4;vertical-align:middle;line-height:1.4}' +
+        '#dbh-fit td.b{width:84px;font-weight:700;color:#191F28}#dbh-fit td.g{width:96px;text-align:right;white-space:nowrap}' +
+        '#dbh-fit tr.on{background:#F2F8FD}#dbh-fit tr.on td.b{color:#1C88CB}#dbh-fit .me{font-size:11.5px;color:#1C88CB;font-weight:700}' +
+        '#dbh-fit a{color:#1C88CB!important;font-weight:700;text-decoration:underline}' +
+        '#dbh-fit .w{padding:8px 12px;border-top:1px solid #F5D29A;background:#FFF7E6;color:#5C3B00;font-size:12.5px;line-height:1.5}#dbh-fit .w b{color:#8A5300}' +
+        (mob ? '#dbh-fit{margin:12px 0 4px}#dbh-fit td.b{width:64px}#dbh-fit td.g{width:78px}' : '');
+      document.head.appendChild(st);
+    }
+    var t = document.createElement('div'); t.id = 'dbh-fit';
+    t.innerHTML = '<div class="h">맞는 기체 확인<small>DJI 공식 호환 기준</small></div><table>' + FIT.map(function (r) {
+      var me = r[1] === no;
+      return '<tr' + (me ? ' class="on"' : '') + '><td class="b">' + r[0] + '</td><td>' + (mob ? r[3] : r[2]) + '</td><td class="g">' +
+        (me ? '<span class="me">지금 보는 상품</span>' : '<a href="/goods/goods_view.php?goodsNo=' + (1000000000 + r[1]) + '">' + r[0] + ' 보기 ›</a>') + '</td></tr>';
+    }).join('') + '</table>' + (cur[4] ? '<div class="w">' + cur[4] + '</div>' : '');
+    if (mob) {   // 가격 바로 밑, 소개 글·아이콘 칸 앞(세트 안내 P와 같은 자리 규칙) — 첫 화면 안
+      var intro = [].filter.call(at.children, function (x) { return x.tagName === 'DIV' && !/secondhand|dbh-set/.test(x.className) && txt(x); })[0];
+      if (intro) at.insertBefore(t, intro); else at.appendChild(t);
+    } else at.parentNode.insertBefore(t, at);
+  }
+
   function run() {
     css();
+    try { fitTable(); setTimeout(fitTable, 1500); } catch (e) {}
     try { testLinks(); } catch (e) {}
     try { priceWatch(); } catch (e) {}
     try { telUnifyLater(); } catch (e) {}
