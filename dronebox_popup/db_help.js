@@ -28,6 +28,7 @@
    Z(11-30): 회원가입·로그인 뒤 첫 화면 대신 보던 상품 화면으로 — 상품 번호만 이 탭 sessionStorage에, 가입 완료 '로그인'·가입에서 온 로그인 화면에 returnUrl, 네이버 단추 숨은 칸도
    U(11-30): 예약 판매 필수 상자('입고 후 순차배송') 위 안내 줄 + 안 고르고 네이버페이 누르면 상자로 안내(1442 등)
    F(12-02): 산업용 배터리(TB100 1321·TB65 1122) 상세 첫 화면 '맞는 기체' 표 + TB65 화면엔 TB60·TB65 섞어 쓰기 주의 줄
+   Q(12-02): 산업용 상세 '총 상품금액' 바로 위 '법인·공공기관 견적서·구매 서류 바로 받기 · 전화 / 견적 문의(카톡)' 줄 (PC 합계 상자·휴대폰 구매 창, 12-01 녹화 1271)
    개인정보·쿠키를 읽거나 밖으로 보내지 않음. 화면 글자·배치만 바꿈. 빼면 원래대로. */
 (function () {
   var FREE = 50000;
@@ -831,8 +832,35 @@
     } else at.parentNode.insertBefore(t, at);
   }
 
+  // Q(12-02): 산업용 상세 '총 상품금액' 위 한 줄 — 법인·공공기관 견적서·구매 서류 (12-01 녹화 1271: '총 상품금액'을 두 번씩 누르고 나감)
+  function quoteDocs() {
+    if (location.pathname.indexOf('goods_view') < 0) return;
+    var nm = document.title + ' ' + txt(document.querySelector('.item_detail_tit, .goods_name, .detail_tit'));
+    if (!IND.test(nm)) return;
+    if (!document.getElementById('dbh-qd-css')) {
+      var st = document.createElement('style'); st.id = 'dbh-qd-css';
+      st.textContent = '.dbh-qd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0;padding:9px 12px;background:#F2F8FD;border-left:3px solid #1C88CB;font-size:13px;line-height:1.45;color:#333D4B;text-align:left;box-sizing:border-box}' +
+        '.dbh-qd b{color:#191F28;font-weight:700}.dbh-qd a{color:#1C88CB!important;font-weight:700;text-decoration:underline;white-space:nowrap;cursor:pointer}' +
+        '.dbh-qd .s{color:#8B95A1}.dbh-qd.flash{animation:dbhqd 1s ease 2}@keyframes dbhqd{50%{background:#D6EBFA}}' +
+        '.item_tatal_box .total_goods dt{cursor:pointer}';
+      (document.head || document.documentElement).appendChild(st);
+    }
+    [].forEach.call(document.querySelectorAll('dt'), function (dt) {
+      if (!/총\s*상품금액/.test(txt(dt) || dt.textContent)) return;
+      var box = dt.closest('.item_tatal_box, .end_price') || dt.parentNode.parentNode;
+      if (!box || box.previousElementSibling && box.previousElementSibling.classList.contains('dbh-qd')) return;
+      var c = document.createElement('div'); c.className = 'dbh-qd';
+      c.innerHTML = '<span><b>법인·공공기관</b> 견적서·구매 서류 바로 받기</span>' +
+        '<span><a href="tel:' + IND_TEL + '">전화 ' + IND_TEL + '</a> <span class="s">/</span> <a data-q="k">견적 문의</a></span>';
+      c.querySelector('[data-q="k"]').addEventListener('click', function (e) { e.preventDefault(); kakao(); });
+      box.parentNode.insertBefore(c, box);
+      dt.addEventListener('click', function () { c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); });
+    });
+  }
+
   function run() {
     css();
+    try { quoteDocs(); setTimeout(quoteDocs, 1500); } catch (e) {}
     try { fitTable(); setTimeout(fitTable, 1500); } catch (e) {}
     try { testLinks(); } catch (e) {}
     try { priceWatch(); } catch (e) {}

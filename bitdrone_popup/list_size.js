@@ -21,3 +21,29 @@
   st.appendChild(document.createTextNode(css));
   (document.head || document.documentElement).appendChild(st);
 })();
+
+/* 2026-12-02 사장님 "둘 다 추천안 반영"(B안) — 목록 아래 페이지 화살표 정리
+ * (12-01 녹화: 매빅2 시리즈 분류 66 마지막 쪽에서 '다음 페이지'를 여러 번 누르고 나감 — 넘길 곳 없는 화살표가 진하게 보였음)
+ * 1) 주소가 #none(넘길 곳 없음)인 화살표(처음·이전·다음·끝)는 흐리게, 눌러도 반응 없게
+ * 2) 1쪽뿐인 목록은 화살표 4개를 숨김(쪽 번호 1은 그대로)
+ * 모든 빛드론 분류 목록에 적용. 시안: 08_쇼핑몰/오늘의발견_시안_2026-12-02/시안/list_paging_B.js
+ * 되돌리기: 08_쇼핑몰/웹스크립트_이전_2026-11-16/bit_scripttags.py --revert 1794818356893891 (11-16 판으로)
+ */
+(function () {
+  if (!document.getElementById('bd-pg-css')) {
+    var st = document.createElement('style'); st.id = 'bd-pg-css';
+    st.textContent = '.xans-product-normalpaging>a.bd-pg-off{opacity:.25!important;pointer-events:none!important;cursor:default!important}' +
+      '.xans-product-normalpaging.bd-pg-one>a{display:none!important}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function pg() {
+    [].forEach.call(document.querySelectorAll('.xans-product-normalpaging'), function (p) {
+      [].forEach.call(p.children, function (a) {
+        if (a.tagName !== 'A' || (a.getAttribute('href') || '') !== '#none') return;
+        a.classList.add('bd-pg-off'); a.setAttribute('aria-disabled', 'true'); a.setAttribute('tabindex', '-1');
+      });
+      if (p.querySelectorAll('ol > li').length <= 1) p.classList.add('bd-pg-one');
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pg); else pg();
+})();
