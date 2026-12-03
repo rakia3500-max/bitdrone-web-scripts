@@ -30,6 +30,10 @@
    U2(12-02): 상자 이름이 '예약 판매 (필수)'이고 고를 값이 '입고 후 순차배송'인 상품(동글 1254)에도 U가 붙게
    F(12-02): 산업용 배터리(TB100 1321·TB65 1122) 상세 첫 화면 '맞는 기체' 표 + TB65 화면엔 TB60·TB65 섞어 쓰기 주의 줄
    Q(12-02): 산업용 상세 '총 상품금액' 바로 위 '법인·공공기관 견적서·구매 서류 바로 받기 · 전화 / 견적 문의(카톡)' 줄 (PC 합계 상자·휴대폰 구매 창, 12-01 녹화 1271)
+   H1(12-03): 휴대폰 '바로 구매' 로그인 화면도 PC처럼 '가입 없이 바로 주문하기' 상자를 맨 위·파란 단추로
+   H2(12-03): '바로 구매' 로그인 화면 네이버·카카오 단추 아래 '처음이면 가입 동의 화면이 한 번 나와요' 한 줄 (PC·휴대폰)
+   OV(12-03): 주문 상세 맨 위 '견적서·거래명세서·세금계산서는 전화·카톡으로' + 예약 상품이면 '입고되면 문자, 그날 출고'
+   CN(12-03): 장바구니 네오2(1427) 상품 아래 구성(조종기 없음)·출고 안내 (CART_NOTE 표)
    개인정보·쿠키를 읽거나 밖으로 보내지 않음. 화면 글자·배치만 바꿈. 빼면 원래대로. */
 (function () {
   var FREE = 50000;
@@ -54,6 +58,12 @@
       '.dbh-npp{display:inline-block;margin-top:4px;font-size:12.5px;color:#333D4B}.dbh-npp i{font-style:normal;color:#8B95A1}' +
       '.dbh-c{display:block;margin:10px 0 0;padding:13px 0;border:1.5px solid #1C88CB;color:#1C88CB!important;background:#fff;text-align:center;font-size:16px;font-weight:700;text-decoration:none}' +
       '.dbh-c small{display:block;font-size:12.5px;font-weight:400;color:#6B7684;margin-top:2px}' +
+      // 12-03 H1·H2·OV·CN
+      '.dbh-gm{margin:0 0 18px;padding:16px;border:2px solid #1C88CB;border-radius:8px;background:#F2F8FD;text-align:left}.dbh-gm .t{font-size:16px;font-weight:700;color:#191F28;margin-bottom:4px}.dbh-gm .d{font-size:13px;color:#4E5968;line-height:1.5;margin-bottom:2px}' +
+      '.dbh-c.dbh-c2{background:#1C88CB;color:#fff!important;border-color:#1C88CB}.dbh-c.dbh-c2 small{color:#E3F1FB}.dbh-gml{font-size:14px;color:#6B7684;margin:2px 0 10px;text-align:left}' +
+      '.dbh-sns{font-size:12.5px;line-height:1.5;color:#C2410C;margin:6px 2px 10px;text-align:left}' +
+      '.dbh-ov{margin:0 0 14px;padding:12px 14px;background:#F2F8FD;border-left:3px solid #1C88CB;font-size:13.5px;line-height:1.6;color:#333D4B;text-align:left}.dbh-ov b{color:#191F28}.dbh-ov a{color:#1C88CB!important;font-weight:700;text-decoration:underline}.dbh-ov .r{margin-top:6px;color:#5C3B00}' +
+      '.dbh-cn{margin:10px 0 0;padding:10px 12px;background:#F2F8FD;border-radius:6px;font-size:13px;line-height:1.6;color:#333D4B;text-align:left}.dbh-cn b{color:#191F28}.dbh-cn .w{color:#C2410C}' +
       '.dbh-e{margin:12px 20px 4px;padding:10px 12px;background:#EAF6FC;border-radius:8px;font-size:14px;color:#191F28}.dbh-e b{color:#1C88CB}' +
       '.dbh-e .bar{height:6px;background:#D3E8F5;border-radius:3px;margin-top:7px;overflow:hidden}.dbh-e .bar i{display:block;height:100%;background:#1C88CB;border-radius:3px}';
     (document.head || document.documentElement).appendChild(c);
@@ -105,17 +115,69 @@
   }
 
   // C: 주문하러 온 로그인 화면
+  // 12-03 H1: 휴대폰도 PC(C-PC)처럼 '가입 없이 바로 주문하기' 상자를 로그인 칸 맨 위에, 파란 바탕 단추로 (전엔 로그인 단추 밑 흰 단추)
   function guestUp() {
     if (path.indexOf('/member/login') < 0 || document.querySelector('.dbh-c') || /[?&]dbhJoin=1/.test(location.search)) return;
     var g = [].filter.call(document.querySelectorAll('a,button'), function (b) { return txt(b).replace(/\s/g, '') === '비회원주문하기'; })[0];
     var sub = document.querySelector('.member_login_btn');
     if (!g || !sub) return;
-    var a = document.createElement('a'); a.className = 'dbh-c'; a.href = '#';
+    var a = document.createElement('a'); a.className = 'dbh-c dbh-c2'; a.href = '#';
     a.innerHTML = '비회원으로 바로 주문하기<small>가입·로그인 없이 주문할 수 있어요</small>';
     a.addEventListener('click', function (e) { e.preventDefault(); g.click(); });   // 원래 단추 동작 그대로
-    var box = sub.closest('.submit') || sub; box.parentNode.insertBefore(a, box.nextSibling);
+    var id = document.querySelector('input[name="loginId"]'), form = id && (id.closest('form') || id.parentElement);
+    if (form && form.parentNode) {
+      var bx = document.createElement('div'); bx.className = 'dbh-gm';
+      bx.innerHTML = '<div class="t">가입 없이 바로 주문하기</div><div class="d">회원가입·로그인 없이 주문할 수 있어요. 주문 조회는 주문번호와 비밀번호로 합니다.</div>';
+      bx.appendChild(a); form.parentNode.insertBefore(bx, form);
+      var lb = document.createElement('div'); lb.className = 'dbh-gml'; lb.textContent = '회원 로그인'; form.parentNode.insertBefore(lb, form);
+    } else {                                                        // 폼을 못 찾으면 예전 자리(로그인 단추 밑)
+      a.className = 'dbh-c'; var box = sub.closest('.submit') || sub; box.parentNode.insertBefore(a, box.nextSibling);
+    }
     var old = g.closest('div') || g; old.style.display = 'none';
     [].forEach.call(document.querySelectorAll('h3,h4,strong,p'), function (e) { if (txt(e) === '비회원 주문') e.style.display = 'none'; });
+  }
+
+  // 12-03 H2: 주문하러 온 로그인 화면 — 네이버·카카오 단추 아래 '처음이면 가입 동의 화면이 나온다' 한 줄 (12-02 녹화: 1442 PC 손님이 네이버 로그인 → 약관 화면에서 3초 만에 나감)
+  function snsNote() {
+    if (path.indexOf('/member/login') < 0 || document.querySelector('.dbh-sns') || /[?&]dbhJoin=1/.test(location.search)) return;
+    if (!/returnUrl=[^&]*order/i.test(location.search)) return;   // '바로 구매'로 온 로그인 화면만
+    var w = document.querySelector('.member_sns_login, ul.sns_login');   // PC div.member_sns_login / 휴대폰 ul.sns_login (단추 글자는 그림이라 이름표로 찾음)
+    if (!w || !w.parentNode) return;
+    var n = document.createElement('div'); n.className = 'dbh-sns';
+    n.textContent = '※ 네이버·카카오로 처음 로그인하면 가입 동의 화면이 한 번 나와요. 바로 주문하려면 위 「비회원으로 바로 주문하기」를 눌러 주세요.';
+    w.parentNode.insertBefore(n, w.nextSibling);
+  }
+
+  // 12-03 OV: 주문 상세(회원·비회원 주문 조회) 맨 위 — 구매 서류 받는 길 + 예약 상품이면 입고 안내 (12-02 녹화: 788 손님이 2시간 서류 찾음, 1442 손님은 '상품준비중'만 3번 누름)
+  function orderView() {
+    if (path.indexOf('order_view') < 0 || document.querySelector('.dbh-ov')) return;
+    var leaf = [].filter.call(document.querySelectorAll('th,td,dt,dd,span,strong,em,p,li,div'), function (x) { return x.children.length === 0 && /^주문\s*번호/.test(txt(x)); })[0];
+    if (!leaf) return;
+    var blk = leaf.closest('table, dl, ul, .order_view_info, .mypage_table_type') || leaf.parentElement;
+    var rsv = /입고\s*후\s*순차배송|예약\s*판매/.test(txt(document.body));
+    var n = document.createElement('div'); n.className = 'dbh-ov';
+    n.innerHTML = '<div><b>견적서·거래명세서·세금계산서</b>가 필요하면 주문번호와 함께 <a href="tel:' + TEL + '">전화 ' + TEL + '</a> 또는 <a href="#" data-k="1">카카오톡 상담</a>으로 알려 주세요. 메일로 바로 보내 드려요.</div>' +
+      (rsv ? '<div class="r"><b>입고 후 순차배송</b> 상품이 들어 있어요. 입고되면 문자로 알려 드리고 그날 보내 드려요.</div>' : '');
+    n.querySelector('[data-k]').addEventListener('click', function (e) { e.preventDefault(); kakao(); });
+    blk.parentNode.insertBefore(n, blk);
+  }
+
+  // 12-03 CN: 장바구니의 네오2 플라이모어 콤보(기체 단품, 1427) — 구성·출고 안내 (12-01·02 이틀 연속 담고 21초 만에 나감)
+  var CART_NOTE = {
+    '1000001427': '<b>구성</b> 기체 + 배터리 3개 + 충전 허브 <span class="w">(조종기 없음 · 휴대폰 앱·손바닥으로 조종)</span><br><b>출고</b> 평일 오후 2시 전 결제하면 오늘 보내요 · 무료배송'
+  };
+  function cartNote() {
+    if (path.indexOf('/order/cart') < 0) return;
+    Object.keys(CART_NOTE).forEach(function (no) {
+      [].forEach.call(document.querySelectorAll('a[href*="goodsNo=' + no + '"]'), function (a) {
+        if (!txt(a) || !a.offsetParent) return;                       // 그림 링크·숨은 '조건 전체보기' 창 말고 보이는 상품 이름 링크에만
+        var item = a.closest('li, tr, .cart_goods') || a.parentElement;
+        if (!item || item.querySelector('.dbh-cn')) return;
+        var host = a.closest('td') || [].filter.call(item.querySelectorAll('*'), function (x) { return x.children.length === 0 && /배송비/.test(txt(x)); }).map(function (x) { return x.parentElement; })[0] || a.parentElement;
+        var n = document.createElement('div'); n.className = 'dbh-cn'; n.innerHTML = CART_NOTE[no];
+        host.appendChild(n);
+      });
+    });
   }
 
   // E: 장바구니 무료배송까지 남은 금액
@@ -872,6 +934,8 @@
     try { quoteCart(); } catch (e) {}
     try { partPicsLater(); } catch (e) {}
     [qaHelp, crumbFix, couponHelp, crumbLogin, backToGoods, fillLoginReturn, reserveHint, setGuide].forEach(function (f) { try { f(); } catch (e) {} });   // PC·휴대폰 모두
+    [orderView, cartNote].forEach(function (f) { try { f(); setTimeout(f, 1500); } catch (e) {} });   // 12-03 OV·CN (PC·휴대폰)
+    try { setTimeout(snsNote, 300); } catch (e) {}                    // 12-03 H2 (guestUp·guestUpPc 뒤)
     if (!mob) { try { guestUpPc(); } catch (e) {} }
     if (!mob) { try { npPc(); } catch (e) {} }
     if (!mob) { try { quoteGoods(); } catch (e) {} }

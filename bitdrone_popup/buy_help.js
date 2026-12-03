@@ -10,6 +10,7 @@
    K(11-23): 케어 상품 가격 아래 '이 케어가 붙는 장비' 바로 가기(CARE_FOR 표, 852 → 629·550)
    V(11-24): 부품·케어 상품 가격 아래 세 줄 띠(정품·평일 2시 전 당일 출고/품절 카톡 문의·호환 기종, TRUST3 표)
    L(11-18): 상세 본문의 구성품 이름 → 그 상품 링크 (M5T 804 '인텔리전트 플라이트 배터리'를 눌러도 반응 없던 막힌 클릭, 11-16·17 녹화)
+   W2(12-03): 낱개로 5만 원이 안 되는 소모품(SET_FREE 표, 312) 가격 아래 'N세트부터 무료배송' 한 줄
    되돌리기: 카페24 스크립트 태그에서 이 파일만 빼면 원래대로 */
 (function () {
   if (window.__bdBuyHelp) return; window.__bdBuyHelp = 1;
@@ -346,6 +347,25 @@
     var k = 0, t = setInterval(function () { put(); if (++k > 40) clearInterval(t); }, 500); put();   // 아이콘 칸이 늦게 다시 그려져도 20초 동안 다시 넣음
   }
   try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', trust3); else trust3(); } catch (e) {}
+  // 2026-12-03 W2: 낱개로는 5만 원이 안 되는 소모품 — 가격 아래 'N세트부터 무료배송' 한 줄 (12-02 녹화: 312 주문서에서 배송비 3,500원 보고 2분 40초 뒤 나감, 사장님 "5개 다 반영")
+  var SET_FREE = { 312: 32900 };   // 상품 번호: 판매가(가격이 바뀌면 같이 고칠 것 — 화면 가격과 다르면 줄을 안 넣음)
+  function setFree() {
+    var m = location.search.match(/product_no=(\d+)/) || location.pathname.match(/\/(\d+)\/category\//);
+    var p = m && SET_FREE[+m[1]]; if (!p) return;
+    function put() {
+      if (document.getElementById('bdh-sf')) return true;
+      var el = document.getElementById('span_product_price_text');
+      if (!el) el = [].filter.call(document.querySelectorAll('#infoArea *'), function (x) { return x.children.length === 0 && /^[\d,]+원$/.test((x.textContent || '').trim()); })[0];
+      if (!el || +((el.textContent || '').replace(/[^\d]/g, '')) !== p) return false;
+      var row = el.closest('tr, li, .price, .xans-product-detail .infoArea > div') || el.parentElement;
+      var n = Math.ceil(50000 / p), d = document.createElement('div'); d.id = 'bdh-sf';
+      d.style.cssText = 'margin:10px 0 4px;font-size:14px;line-height:1.5;color:#1B64DA;font-weight:600;text-align:left';
+      d.textContent = '5만 원 이상 무료배송 — ' + n + '세트(' + (n * p).toLocaleString() + '원)부터 배송비 3,500원이 없어요';
+      row.parentNode.insertBefore(d, row.nextSibling); return true;
+    }
+    var k = 0, t = setInterval(function () { if (put() || ++k > 40) clearInterval(t); }, 500); put();
+  }
+  try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setFree); else setFree(); } catch (e) {}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', partLinksLater); else partLinksLater(); } catch (e) {}
 })();
