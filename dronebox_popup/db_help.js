@@ -34,6 +34,7 @@
    H2(12-03): '바로 구매' 로그인 화면 네이버·카카오 단추 아래 '처음이면 가입 동의 화면이 한 번 나와요' 한 줄 (PC·휴대폰)
    OV(12-03): 주문 상세 맨 위 '견적서·거래명세서·세금계산서는 전화·카톡으로' + 예약 상품이면 '입고되면 문자, 그날 출고'
    CN(12-03): 장바구니 네오2(1427) 상품 아래 구성(조종기 없음)·출고 안내 (CART_NOTE 표)
+   CU(12-04): 휴대폰 상품 화면 — 상세 패널의 사양 칩 줄(용량·맞는 기체 등)을 가격 바로 아래로 (원래 아이콘 4칸 아래라 첫 화면 밖, 12-03 녹화 114, 사장님 시안 B)
    개인정보·쿠키를 읽거나 밖으로 보내지 않음. 화면 글자·배치만 바꿈. 빼면 원래대로. */
 (function () {
   var FREE = 50000;
@@ -689,8 +690,20 @@
     }
   }
 
+  // 2026-12-04 CU: 휴대폰 상품 화면 — 패널 칩 줄([data-bdc="chips"])을 가격 글자(원·통화) 바로 뒤로 옮김. 칩만 옮기고 소개 글·배지는 그대로.
+  //   PC는 원래 가격 위에 칩이 보여 손대지 않음. 패널이 없는 상품은 아무 일 없음.
+  function chipsUp() {
+    if (!mob || path.indexOf('goods_view') < 0) return;
+    var pb = document.querySelector('.detail_info_top .price_box'); if (!pb) return;
+    var ch = pb.querySelector('[data-bdc="chips"]'); if (!ch) return;
+    var tail = pb.querySelector(':scope > em.add_currency') || pb.querySelector(':scope > span.won') || pb.querySelector(':scope > strong.price');
+    if (!tail || tail.parentNode !== pb) return;
+    if (tail.nextElementSibling !== ch) pb.insertBefore(ch, tail.nextSibling);
+    ch.style.margin = '8px 0 4px';
+  }
+
   function visitLater() {   // 단계마다 따로 시도(한 단계가 페이지가 덜 그려져 실패해도 나머지·다시 시도는 그대로) — 11-19 1572 실화면에서 아이콘·숨김이 통째로 빠진 것
-    var go = function () { [visitRule, infoCard, tiles4].forEach(function (f) { try { f(); } catch (e) {} }); };
+    var go = function () { [visitRule, infoCard, tiles4, chipsUp].forEach(function (f) { try { f(); } catch (e) {} }); };
     go(); [800, 1500, 3000, 5000, 8000].forEach(function (t) { setTimeout(go, t); });
   }   // 상세 정보 줄 스크립트(data-bdinfo)가 늦게 그림
 
