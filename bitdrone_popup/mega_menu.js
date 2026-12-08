@@ -75,9 +75,9 @@
     {no:84, name:'DJI 네오', short:'네오', img:635, subs:[], picks:[635,501]},
     {no:118, name:'DJI 리토', short:'리토', img:665, subs:[], picks:[665,664,663]},
     {no:76, name:'DJI 팬텀', short:'팬텀', img:0, ph:'PHANTOM', subs:[], picks:[357,358]},
-    {no:82, name:'DJI 인스파이어3', short:'인스파이어3', img:350, subs:[], picks:[350,351,510]},
+    {no:82, name:'DJI 인스파이어', short:'인스파이어', img:350, subs:[], picks:[350,351,510]},
     {no:26, name:'DJI AVATA / FPV', short:'아바타·FPV', img:654, subs:[[51,'DJI 아바타',403]], picks:[654,655,403]},
-    {no:27, name:'DJI 핸드헬드', short:'핸드헬드', img:339, subs:[[34,'DJI 오즈모포켓',795],[164,'DJI 오즈모 액션',637],[88,'DJI 오즈모 나노',622],[54,'DJI Mic',755],[56,'DJI 오즈모 모바일',628],[130,'DJI 오즈모 360',0,'OSMO 360']], picks:[795,637,622,755]},
+    {no:27, name:'DJI 핸드헬드', short:'핸드헬드', img:339, subs:[[34,'DJI 오즈모포켓',795],[164,'DJI 오즈모 액션',637],[88,'DJI 오즈모 나노',622],[54,'DJI Mic',755],[56,'DJI 오즈모 모바일',628],[130,'DJI 오즈모 360',0,'OSMO 360'],[42,'DJI 로닌 (카메라 짐벌)',646]], picks:[795,637,646,755]},
     {no:42, name:'DJI 로닌', short:'로닌', img:646, subs:[[80,'DJI RS 4 PRO',0,'RS 4 PRO'],[105,'DJI RS 4',0,'RS 4'],[121,'DJI RS 4 MINI',533],[57,'RS 3 PRO',0,'RS 3 PRO'],[58,'RS 3',0,'RS 3'],[59,'RS 3 MINI',0,'RS 3 MINI'],[166,'DJI RS 5',647]], picks:[646,647,533]},
     {no:43, name:'DJI 산업용드론', short:'산업용 드론', img:804, subs:[[170,'DJI 매트리스 5 시리즈',804],[117,'DJI 매트리스 4 시리즈',514],[122,'드론 스테이션',534],[129,'DJI 매트리스 400 RTK',550],[60,'DJI 매빅3 엔터프라이즈',309],[61,'DJI 매트리스 350 RTK',0,'M350 RTK'],[62,'DJI 매트리스 30 시리즈',0,'M30'],[74,'페이로드',413],[112,'운송용 드론',0,'FLYCART 30']], picks:[804,514,550,534]},
     {no:92, name:'S/W', short:'소프트웨어', img:565, subs:[[94,'DJI S/W',565],[172,'FlightHub 2',641],[95,'PIX4D',672]], picks:[565,641,672]},
@@ -119,9 +119,18 @@
     '#bdMega .bm-foot b{color:#3A3F47;font-weight:600;margin-right:4px}',
     '#mh_nav_box .bm-open > a{color:#2F7DF6 !important;box-shadow:inset 0 -2px 0 #F39800}',
     /* 11-19 파워뱅크 추가로 메뉴가 13칸 → 좁은 PC 화면에서 고객지원이 유튜브 단추와 겹침: 간격 줄이고, 더 좁으면 유튜브 단추 숨김 */
-    '@media (max-width:1535px){#mh_nav_box .mh_category > ul > li > a{padding:0 6px !important}}',
-    '@media (max-width:1365px){#mh_nav_box .mh_youtube{display:none !important}}'
+    /* 12-08 main_tidy.js 의 같은 우선순위 규칙(15px·간격 10px)이 나중에 불리면 이겨서 #header 를 붙여 우선순위를 올림 */
+    '@media (max-width:1535px){#header #mh_nav_box .mh_category > ul > li > a{padding:0 6px !important}}',
+    /* 12-08 메뉴 14칸(11-24 인스파이어 상단 이동)으로 다시 겹침 → 팬텀·로닌을 PC 상단에서 빼 12칸 + 폭 규칙 보강 (사장님 "PC 메뉴만") */
+    '@media (max-width:1399px){#mh_nav_box .mh_youtube{display:none !important}}',
+    '@media (max-width:1219px){#header #mh_nav_box .mh_category > ul > li > a{padding:0 5px !important;font-size:14px !important}}',
+    '@media (max-width:1099px){#mh_nav_box .mh_category > ul{flex-wrap:wrap !important;row-gap:4px}}'
   ].join('\n');
+
+  /* 12-08 사장님: 팬텀(76)은 구기체라 PC 상단 메뉴에서 빼고, 로닌(42)은 핸드헬드 판 안으로(CATS 27 하위).
+     분류·휴대폰 메뉴는 그대로. 인스파이어3(82)은 PC 메뉴 글자만 'DJI 인스파이어'. */
+  var TOP_HIDE = [76, 42];
+  var TOP_NAME = { 82: 'DJI 인스파이어' };
 
   function hoverCtl(openFn, closeFn) {
     var tOpen = null, tClose = null, cur = null;
@@ -159,6 +168,13 @@
       var cards = c.picks.filter(function (p) { return PRD[p]; }).map(function (p) { return '<a class="bm-card" href="' + P(p) + '">' + ph(p, PRD[p][0]) + '<p>' + esc(PRD[p][0]) + '</p></a>'; }).join('');
       mega.innerHTML = '<div class="bm-in"><div class="bm-left">' + left + '</div><div class="bm-right"><div class="bm-lbl">대표 상품</div><div class="bm-cards">' + cards + '</div></div></div>' + foot;
     }
+    [].forEach.call(cat.querySelectorAll('li'), function (li) {
+      if (li.parentElement.closest('li')) return;
+      var a = li.querySelector('a'); var m = a && (a.getAttribute('href') || '').match(/cate_no=(\d+)/); if (!m) return;
+      var no = +m[1];
+      if (TOP_HIDE.indexOf(no) >= 0) li.style.display = 'none';
+      else if (TOP_NAME[no]) a.textContent = TOP_NAME[no];
+    });
     var items = [];
     [].forEach.call(cat.querySelectorAll('li'), function (li) {
       if (li.parentElement.closest('li')) return;
