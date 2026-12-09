@@ -35,6 +35,7 @@
    OV(12-03): 주문 상세 맨 위 '견적서·거래명세서·세금계산서는 전화·카톡으로' + 예약 상품이면 '입고되면 문자, 그날 출고'
    CN(12-03): 장바구니 네오2(1427) 상품 아래 구성(조종기 없음)·출고 안내 (CART_NOTE 표)
    CU(12-04): 휴대폰 상품 화면 — 상세 패널의 사양 칩 줄(용량·맞는 기체 등)을 가격 바로 아래로 (원래 아이콘 4칸 아래라 첫 화면 밖, 12-03 녹화 114, 사장님 시안 B)
+   QG2(12-09): 휴대폰 산업용 상품 — 구매 창(추가상품 고르는 창)이 열렸을 때도 단추 바로 위에 '견적·상담 후 구매하셔도 돼요 · 카톡 견적 · 전화' 한 줄 (전엔 닫힌 띠에만 있어 창이 열리면 숨겨짐, 12-08 녹화 1572)
    개인정보·쿠키를 읽거나 밖으로 보내지 않음. 화면 글자·배치만 바꿈. 빼면 원래대로. */
 (function () {
   var FREE = 50000;
@@ -531,6 +532,17 @@
     n.innerHTML = '<b>견적·상담</b> 후 구매하셔도 돼요 · <a data-q="k" style="color:#1C88CB;font-weight:700;text-decoration:underline">카톡 견적</a> · ' +
       '<a href="tel:' + IND_TEL + '" style="color:#1C88CB;font-weight:700;text-decoration:underline">전화 ' + IND_TEL + '</a><br><span style="color:#6B7684">로그인 없이 바로구매·네이버페이도 돼요</span>';
     n.querySelector('[data-q="k"]').addEventListener('click', function (e) { e.preventDefault(); kakao(); });
+    // 12-09 QG2: 구매 창이 열리면 위 띠(js_goods_view_buy_btn)는 숨겨짐 → 열린 창의 단추 줄 바로 위에도 같은 한 줄
+    var dn = [].filter.call(document.querySelectorAll('.ly_buy_dn'), function (e) { return !e.classList.contains('js_goods_view_buy_btn') && e.closest('.detail_buy'); })[0];
+    var bar = dn && dn.querySelector('.detail_prd_btn');
+    if (bar && !dn.querySelector('.dbh-qg2')) {
+      var lk = 'color:#1C88CB;font-weight:700;text-decoration:underline;white-space:nowrap';
+      var c2 = document.createElement('div'); c2.className = 'dbh-qg2';
+      c2.style.cssText = 'margin:0 15px 8px;padding:8px 12px;background:#F2F8FD;border-left:3px solid #1C88CB;font-size:13px;line-height:1.45;color:#333D4B;text-align:left';
+      c2.innerHTML = '<b>견적·상담</b> 후 구매하셔도 돼요 · <a data-q="k" style="' + lk + '">카톡 견적</a> · <a href="tel:' + IND_TEL + '" style="' + lk + '">전화 ' + IND_TEL + '</a>';
+      c2.querySelector('[data-q="k"]').addEventListener('click', function (e) { e.preventDefault(); kakao(); });
+      bar.parentNode.insertBefore(c2, bar);
+    }
   }
 
   // 2026-11-18 G: 구성품 이름 → 사진 — 상품 번호: [[구성품 글자, 사진 주소(이미 올린 상품 사진), 설명], …]
