@@ -29,6 +29,7 @@
    U(11-30): 예약 판매 필수 상자('입고 후 순차배송') 위 안내 줄 + 안 고르고 네이버페이 누르면 상자로 안내(1442 등)
    U2(12-02): 상자 이름이 '예약 판매 (필수)'이고 고를 값이 '입고 후 순차배송'인 상품(동글 1254)에도 U가 붙게
    F(12-02): 산업용 배터리(TB100 1321·TB65 1122) 상세 첫 화면 '맞는 기체' 표 + TB65 화면엔 TB60·TB65 섞어 쓰기 주의 줄
+   F2(12-17): 미니5 프로 배터리(1389)·미니4 프로 배터리(1200) 상세 첫 화면에도 '맞는 기체' 표 — 기종이 다른 배터리를 담았다가 바꾼 손님 (12-16 녹화 1389→1200)
    Q(12-02): 산업용 상세 '총 상품금액' 바로 위 '법인·공공기관 견적서·구매 서류 바로 받기 · 전화 / 견적 문의(카톡)' 줄 (PC 합계 상자·휴대폰 구매 창, 12-01 녹화 1271)
    H1(12-03): 휴대폰 '바로 구매' 로그인 화면도 PC처럼 '가입 없이 바로 주문하기' 상자를 맨 위·파란 단추로
    H2(12-03): '바로 구매' 로그인 화면 네이버·카카오 단추 아래 '처음이면 가입 동의 화면이 한 번 나와요' 한 줄 (PC·휴대폰)
@@ -891,9 +892,15 @@
     ['TB100', 1321, 'Matrice 400 (M400)', 'M400', ''],
     ['TB65', 1122, 'Matrice 350 RTK · Matrice 300 RTK', 'M350 RTK · M300 RTK', 'M300 RTK에서 쓸 때 <b>TB60과 TB65를 한 기체에 섞어 끼우지 마세요</b> (DJI 안내)']
   ];
+  // 12-17 F2: 미니 배터리 두 개도 같은 표 (12-16 녹화: 미니5 프로 배터리 1389를 담고 6초 뒤 미니4 프로 배터리 1200으로 옮김). 호환 출처: 두 상품 상세의 호환 제품 칸.
+  var FIT2 = [
+    ['미니5 프로용', 1389, 'DJI Mini 5 Pro', '미니5 프로', ''],
+    ['미니4 프로용', 1200, 'DJI Mini 4 Pro · Mini 3 Pro', '미니4 프로 · 미니3 프로', '']
+  ];
   function fitTable() {
     if (path.indexOf('goods_view') < 0 || document.getElementById('dbh-fit')) return;
-    var no = +((location.search.match(/goodsNo=10*(\d+)/) || [])[1] || 0), cur = FIT.filter(function (r) { return r[1] === no; })[0];
+    var no = +((location.search.match(/goodsNo=10*(\d+)/) || [])[1] || 0);
+    var G = [FIT, FIT2].filter(function (g) { return g.some(function (r) { return r[1] === no; }); })[0] || [], cur = G.filter(function (r) { return r[1] === no; })[0];
     if (!cur) return;
     var at = mob ? document.querySelector('.detail_info_top .price_box') : document.querySelector('.item_detail_list > dl.item_price');
     if (!at) return;
@@ -906,14 +913,15 @@
         '#dbh-fit tr.on{background:#F2F8FD}#dbh-fit tr.on td.b{color:#1C88CB}#dbh-fit .me{font-size:11.5px;color:#1C88CB;font-weight:700}' +
         '#dbh-fit a{color:#1C88CB!important;font-weight:700;text-decoration:underline}' +
         '#dbh-fit .w{padding:8px 12px;border-top:1px solid #F5D29A;background:#FFF7E6;color:#5C3B00;font-size:12.5px;line-height:1.5}#dbh-fit .w b{color:#8A5300}' +
-        (mob ? '#dbh-fit{margin:12px 0 4px}#dbh-fit td.b{width:64px}#dbh-fit td.g{width:78px}' : '');
+        (mob ? '#dbh-fit{margin:12px 0 4px}#dbh-fit td.b{width:64px}#dbh-fit td.g{width:78px}' : '') +
+        '#dbh-fit.w2 td.b{width:92px}#dbh-fit.w2 td.g{width:118px}';   // F2: 이름이 긴 표
       document.head.appendChild(st);
     }
-    var t = document.createElement('div'); t.id = 'dbh-fit';
-    t.innerHTML = '<div class="h">맞는 기체 확인<small>DJI 공식 호환 기준</small></div><table>' + FIT.map(function (r) {
+    var t = document.createElement('div'); t.id = 'dbh-fit'; if (G === FIT2) t.className = 'w2';
+    t.innerHTML = '<div class="h">맞는 기체 확인<small>' + (G === FIT2 ? '기종마다 배터리가 달라요' : 'DJI 공식 호환 기준') + '</small></div><table>' + G.map(function (r) {
       var me = r[1] === no;
       return '<tr' + (me ? ' class="on"' : '') + '><td class="b">' + r[0] + '</td><td>' + (mob ? r[3] : r[2]) + '</td><td class="g">' +
-        (me ? '<span class="me">지금 보는 상품</span>' : '<a href="/goods/goods_view.php?goodsNo=' + (1000000000 + r[1]) + '">' + r[0] + ' 보기 ›</a>') + '</td></tr>';
+        (me ? '<span class="me">지금 보는 상품</span>' : '<a href="/goods/goods_view.php?goodsNo=' + (1000000000 + r[1]) + '">' + (G === FIT2 ? '이 배터리' : r[0]) + ' 보기 ›</a>') + '</td></tr>';
     }).join('') + '</table>' + (cur[4] ? '<div class="w">' + cur[4] + '</div>' : '');
     if (mob) {   // 가격 바로 밑, 소개 글·아이콘 칸 앞(세트 안내 P와 같은 자리 규칙) — 첫 화면 안
       var intro = [].filter.call(at.children, function (x) { return x.tagName === 'DIV' && !/secondhand|dbh-set/.test(x.className) && txt(x); })[0];
