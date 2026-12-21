@@ -11,6 +11,7 @@
    V(11-24): 부품·케어 상품 가격 아래 세 줄 띠(정품·평일 2시 전 당일 출고/품절 카톡 문의·호환 기종, TRUST3 표)
    L(11-18): 상세 본문의 구성품 이름 → 그 상품 링크 (M5T 804 '인텔리전트 플라이트 배터리'를 눌러도 반응 없던 막힌 클릭, 11-16·17 녹화)
    W2(12-03): 낱개로 5만 원이 안 되는 소모품(SET_FREE 표, 312) 가격 아래 'N세트부터 무료배송' 한 줄
+   E(12-21): 살 수 있는 산업용·고가 상품 견적 카드 아래 '장바구니에 담고 견적서 바로 뽑기 →' (사장님 B안, 견적 상품은 뺌)
    되돌리기: 카페24 스크립트 태그에서 이 파일만 빼면 원래대로 */
 (function () {
   if (window.__bdBuyHelp) return; window.__bdBuyHelp = 1;
@@ -181,6 +182,7 @@
       '.bdh-kk{display:inline-block;width:16px;height:16px;border-radius:50%;background:#FEE500;margin-right:6px;position:relative;flex:0 0 16px}' +
       '.bdh-kk:after{content:"";position:absolute;left:4px;top:4px;width:8px;height:6px;border-radius:50%;background:#3C1E1E}' +
       '.bdh-mbr{display:none}' +
+      '.bdh-est{display:block;margin:0;padding:0 14px 12px;font-size:13px;line-height:1.5;color:#191F28!important;text-align:center;text-decoration:none}.bdh-est b{border-bottom:1.5px solid #191F28}' +
       '.bdh-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#191F28;color:#fff;padding:12px 16px;border-radius:8px;font-size:13.5px;z-index:99999;box-shadow:0 6px 16px rgba(0,0,0,.25);max-width:90vw;line-height:1.5}' +
       '@media (max-width:640px){.bdh-mbr{display:block;width:100%;height:0}.bdh-q .r a{line-height:1.35}}';
     document.head.appendChild(css);
@@ -235,6 +237,22 @@
       o.innerHTML = '상품 정보를 복사했어요 📋<br>열린 카카오톡 채팅창에 <b>붙여넣기</b>만 하시면 됩니다.';
       document.body.appendChild(o); setTimeout(function () { o.remove(); }, 6000);
     });
+    // 2026-12-21 E(사장님 B안): 살 수 있는 산업용·고가 상품 — 견적 카드 아래 '장바구니에 담고 견적서 바로 뽑기'.
+    //   원래 '장바구니 담기' 단추를 그대로 누름(필수 옵션 안내도 카페24 것 그대로). 견적 상품은 장바구니에 못 담아 뺌.
+    //   담은 뒤 장바구니 화면의 '견적서출력' 단추 강조는 estimate_help.js 가 맡음(sessionStorage bdEst).
+    if (!quote) try {
+      var carts = [].filter.call(document.querySelectorAll('a,button'), function (x) { return /product_submit\(\s*2\b/.test(x.getAttribute('onclick') || ''); });
+      if (carts.length) {
+        var es = document.createElement('a'); es.href = '#'; es.className = 'bdh-est';
+        es.innerHTML = '견적서만 먼저 필요하세요? <b>장바구니에 담고 견적서 바로 뽑기 →</b>';
+        es.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          try { sessionStorage.setItem('bdEst', String(Date.now())); } catch (x) {}
+          (carts.filter(function (x) { return x.offsetParent; })[0] || carts[0]).click();
+        });
+        q.appendChild(es);
+      }
+    } catch (e) {}
     try { jumpLinks(q); } catch (e) {}
   }
   // 2026-11-06 G·H (산업용·견적 카드가 있는 상품만): 위쪽 막힌 클릭 줄이기
