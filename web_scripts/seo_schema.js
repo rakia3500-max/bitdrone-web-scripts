@@ -8,6 +8,9 @@
  *   (예전: 페이지 어디든 class에 soldout이 있으면 품절 → 관련 상품 목록의 품절 상품 때문에 판매 중 상품이 품절로,
  *    모바일 '구매불가'(detail_prd_no_btn)는 못 잡아 살 수 없는 상품이 재고 있음으로 나갔다.)
  *   구매 가능/불가를 확실히 못 가리면 Product를 넣지 않는다. 가격 1,000원 미만(견적 문의 상품 10원 등)도 넣지 않는다.
+ * - 12-24 추가: 드론박스 상세 설명 안에 남아 있는 Product 마이크로데이터(가격 없음)를 걷어 낸다.
+ *   서치콘솔 제품 스니펫 "'offers', 'review' 또는 'aggregateRating'을 지정해야 합니다" 오류의 원인(상품 10개).
+ *   상세 안 Article·HowTo·FAQPage 표시와 화면에 보이는 글은 건드리지 않는다. Product는 이 스크립트의 JSON-LD 하나만 남긴다.
  */
 (function () {
   var host = location.hostname, path = location.pathname;
@@ -73,6 +76,34 @@
     return '';
   }
 
+  /* 상세 설명 안 Product 마이크로데이터 걷어 내기 (가격이 없어 구글이 '잘못된 제품'으로 셈).
+   * Product 표시(itemscope·itemtype)와 그 바로 아래 itemprop 만 뗀다. 안쪽의 다른 항목(Article·HowTo·FAQPage)은 그대로. */
+  function stripDetailProduct() {
+    var list = document.querySelectorAll('[itemscope][itemtype*="schema.org/Product"]');
+    var n = 0;
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var props = el.querySelectorAll('[itemprop]');
+      var own = [];
+      for (var j = 0; j < props.length; j++) {
+        var a = props[j].parentNode, mine = true;
+        while (a && a !== el) { if (a.hasAttribute && a.hasAttribute('itemscope')) { mine = false; break; } a = a.parentNode; }
+        if (mine) own.push(props[j]);
+      }
+      var hasOffer = false;
+      for (var k = 0; k < own.length; k++) if (/^(offers|review|aggregateRating)$/.test(own[k].getAttribute('itemprop'))) hasOffer = true;
+      if (hasOffer) continue; // 가격·후기가 제대로 붙은 Product 는 그대로 둔다
+      for (var m = 0; m < own.length; m++) {
+        if (own[m].tagName === 'META' && !own[m].hasAttribute('itemscope')) { if (own[m].parentNode) own[m].parentNode.removeChild(own[m]); }
+        else own[m].removeAttribute('itemprop');
+      }
+      el.removeAttribute('itemscope');
+      el.removeAttribute('itemtype');
+      n++;
+    }
+    return n;
+  }
+
   function run() {
     var isHome = isBit ? (path === '/' || path === '/index.html')
                        : (path === '/' || path === '/index.php' || /^\/main\/index\.php$/.test(path));
@@ -88,6 +119,7 @@
     }
 
     if (isBox && /\/goods\/goods_view\.php/.test(path)) {
+      stripDetailProduct();
       var js = '';
       for (var i = 0; i < document.scripts.length; i++) if (!document.scripts[i].src) js += (document.scripts[i].text || '') + '\n';
       var price = (js.match(/['"]setGoodsPrice['"]\s*:\s*['"]([\d.]+)['"]/) || [])[1];
