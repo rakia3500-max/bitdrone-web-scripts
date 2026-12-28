@@ -16,6 +16,7 @@
    N(11-19): 드론박스 전화번호를 0507-1337-7089 하나로 (사장님 "메일 support@bit-drone.com · 전화 0507-1337-7089 이 두 개로")
       화면 글자·tel: 링크의 070-7811-4422 → 0507-1337-7089. 상품 자료·기본정보 속 옛 번호는 그대로라 이 스크립트를 빼면 원래대로
    M(11-19): 휴대폰 메인 큰 배너의 점 띠(넓이 전체·높이 18px)가 '확인하러가기' 글자를 덮어 누르면 반응 없던 것 → 점만 눌리게
+   SO(12-24): 휴대폰 품절 상품의 '로그인 없이 살 수 있어요' 줄을 품절·재입고알림 안내로 (12-23 녹화 1433)
    G(11-18): 상세 구성품 이름(에어3S 콤보 'DJI 숄더 백')을 누르면 구성품 사진이 뜨게 (1555 녹화, 6번 연속 클릭)
    V(11-19): '구매시 방문 납품' 줄 — 빛드론과 같게 판매가 700만 원 이상만 보이고, 미만은 숨김(없는 700만↑ 상품엔 넣음)
    S(11-19): 검색 결과 위 '대표 기체' 띠(검색정렬 시안 B안) + 검색 화면 'BEST n' 숨김(C안)
@@ -115,6 +116,25 @@
     var n = document.createElement('div'); n.className = 'dbh-npc';   // dbh-b 이름은 휴대폰 견적 줄(quoteGoods)이 찾으므로 따로
     n.innerHTML = npPt().replace(/^<br>/, '');
     nb.parentNode.insertBefore(n, nb);
+  }
+
+  // 2026-12-24 SO: 휴대폰 품절 상품 — '로그인 없이 … 살 수 있어요' 줄이 품절에도 그대로 나와 헷갈림 → 품절·재입고알림 안내로 바꿈
+  //   (12-23 녹화: 오즈모 포켓 4 스탠다드 1433 '구매불가'를 두 번 누르고 나감). '구매불가'를 누르면 옆 '재입고알림' 단추에 테두리가 잠깐 켜짐
+  function soldNote() {
+    if (path.indexOf('goods_view') < 0 || document.querySelector('.dbh-so')) return;
+    var n = document.querySelector('.dbh-b'), no = document.querySelector('a.detail_prd_no_btn'), rs = document.querySelector('a.btn_add_restock');
+    if (!no || !rs || !no.offsetParent || (n && n.classList.contains('dbh-qg'))) return;
+    if (!n) {                                                      // 안내 줄(B)이 아직 없으면 단추 줄 위에 새로 만듦
+      var bar = no.closest('.detail_prd_btn'); if (!bar) return;
+      n = document.createElement('div'); n.className = 'dbh-b'; bar.parentNode.insertBefore(n, bar);
+    }
+    n.classList.add('dbh-so'); n.style.background = '#FFF8E6'; n.style.borderColor = '#F2D58A';
+    n.innerHTML = '<b style="color:#96580A">지금은 품절</b>이에요. <a href="#" style="color:#96580A;font-weight:700;text-decoration:underline">재입고알림</a> 신청하면 문자로 알려 드려요.';
+    n.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); rs.click(); });
+    no.addEventListener('click', function (e) {
+      e.preventDefault(); rs.style.boxShadow = '0 0 0 3px #F2A100';
+      setTimeout(function () { rs.style.boxShadow = ''; }, 2500);
+    });
   }
 
   // C: 주문하러 온 로그인 화면
@@ -1006,6 +1026,7 @@
     if (!mob) { try { indBar(); setTimeout(indBar, 2000); } catch (e) {} }
     if (!mob) return;                         // B·C·D·E는 휴대폰 화면만 (X는 CSS로 PC도)
     [smallChat, buyNote, guestUp, freeShip, quoteGoods].forEach(function (f) { try { f(); } catch (e) {} });   // quoteGoods는 buyNote 뒤(그 줄을 바꿈)
+    try { soldNote(); setTimeout(soldNote, 1500); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
