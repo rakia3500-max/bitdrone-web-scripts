@@ -22,6 +22,7 @@
    V(11-19): '구매시 방문 납품' 줄 — 빛드론과 같게 판매가 700만 원 이상만 보이고, 미만은 숨김(없는 700만↑ 상품엔 넣음)
    S(11-19): 검색 결과 위 '대표 기체' 띠(검색정렬 시안 B안) + 검색 화면 'BEST n' 숨김(C안)
    T(11-19): 상품 화면 아이콘 4칸(빛드론과 같은 모양·규칙, 'DJI 정품') + 모델명·구매혜택·배송비 줄 숨김(휴대폰 배송정보 칸도) — 사장님 시안 OK
+   ML(12-26): 휴대폰 매빅 시리즈 목록 위 '드론 본체 바로 보기' 띠 (12-25 녹화, '더보기' 4번 뒤 나감)
    K2(11-19): 휴대폰 상품 화면 구매 창이 열려 있는 동안 상담 동그라미 숨김(가격 줄을 가림)
    I(11-19): PC 상세 정보 줄(제조사~고객상담)을 연회색 카드 2칸으로 + 추가상품 이름 칸 단어 단위 줄바꿈 + 이름·값 줄 세로 쌓임 방지(값 칸 남은 폭)
    P(11-18): 단품 상품(MIC3 송신기 1373)에 '수신기·케이스 없음 + 세트 보기' 줄 (네이버에서 세트로 알고 왔다가 1분 안에 나감)
@@ -828,6 +829,31 @@
     if (box.nextSibling !== rows[0]) L.insertBefore(box, rows[0]);
     rows.forEach(function (dl) { dl.classList.add('dbh-inr'); dl.style.display = 'none'; });
   }
+
+  // 2026-12-26 ML: 휴대폰 매빅 시리즈 목록(분류 002019001) 위 '드론 본체 바로 보기' 띠 — 목록에 본체와 배터리·케어·프로펠러가 섞여 있음
+  //   (12-25 06:11 녹화: '더보기'를 4번 누르고 상품을 하나도 안 열고 나감). 목록·정렬은 그대로, 값은 넣지 않음
+  function mavicBodies() {
+    if (!mob || path.indexOf('goods_list') < 0 || !/[?&]cateCd=002019001(&|$)/.test(location.search) || document.querySelector('.dbh-ml')) return;
+    var at = document.getElementById('goodslist'); if (!at || !at.parentNode) return;
+    var C = 'https://cdn-pro-web-153-231.cdn-nhncommerce.com/dronetr7262_godomall_com/data/goods/';
+    var L = [
+      [1435, '리토 1', '입문용', C + '26/04/17/1000001435/1000001435_main_073.jpg'],
+      [1385, '미니5 프로', '입문용 촬영', C + '25/09/38/1000001385/1000001385_main_02.jpg'],
+      [1242, '에어3S', '촬영용', C + '24/10/42/1000001242/1000001242_main_089.jpg'],
+      [1307, '매빅4 프로', '항공 촬영', C + '25/05/20/1000001307/1000001307_main_061.jpg']
+    ];
+    var box = document.createElement('div'); box.className = 'dbh-ml';
+    box.style.cssText = 'clear:both;margin:12px 10px;padding:12px;border:1px solid #1C88CB;background:#fff;text-align:left;box-sizing:border-box';
+    var h = '<div style="font-size:16px;font-weight:700;color:#156FAB;margin-bottom:10px">드론 본체 바로 보기</div><div style="display:flex;gap:8px">';
+    L.forEach(function (x) {
+      h += '<a href="/goods/goods_view.php?goodsNo=' + (1000000000 + x[0]) + '" style="flex:1 1 0;min-width:0;text-decoration:none;text-align:center;color:#191F28">' +
+        '<img src="' + x[3] + '" alt="' + x[1] + '" style="display:block;width:100%;height:72px;object-fit:contain">' +
+        '<b style="display:block;font-size:13px;line-height:1.35;margin-top:4px">' + x[1] + '</b><span style="display:block;font-size:12px;color:#4E5968">' + x[2] + '</span></a>';
+    });
+    box.innerHTML = h + '</div>';
+    at.parentNode.insertBefore(box, at);
+  }
+  try { mavicBodies(); } catch (e) {}
 
   // 2026-11-19 S: 검색 결과 위 '대표 기체' 띠 (사장님 승인 — 검색정렬 시안 B안). 검색이 최신 등록순이라 '매트리스' 첫 화면이 액세서리뿐이던 것
   //   목록·정렬은 그대로, 액세서리 낱말이 같이 있으면 안 띄움, 0건 화면에도 띄움. 자료는 08_쇼핑몰/검색정렬_시안_2026-11-19/build_strip.py 가 아래 표시 사이만 씀.
