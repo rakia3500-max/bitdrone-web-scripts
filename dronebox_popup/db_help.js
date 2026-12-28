@@ -4,6 +4,7 @@
    D: 휴대폰 상세·장바구니·주문·로그인 화면에서 '상담하기' 단추를 작은 동그라미로, 구매 단추 위쪽으로
    E: 장바구니 5만 원 미만이면 "○원 더 담으면 무료배송" 안내
    X: 비어 있는 '검수상품보기' 링크, 깨진 옛 쿠폰 그림(210831coupon.jpg) 숨김
+   LD(12-26): 화면을 가리는 '로딩 중' 그림을 글자가 뜨면 바로 숨김 — 전엔 사진을 전부 받아야 사라짐 (12-25 녹화 1543)
    Q(11-12): 비회원이 상품문의 쓰기를 누르면 아래에서 올라오는 시트(B안) [카톡][로그인하고 글][전화], 문의 0건 칸은 자주 묻는 질문 3개+카톡(나안)
    K(11-12): 비회원이 쿠폰적용을 누르면 같은 시트로 [로그인하고 쿠폰 쓰기][쿠폰 없이 바로 구매] (상세·장바구니, PC·휴대폰)
    K2(11-13): PC '쿠폰적용' 그림 단추(img alt, 글자 없음)도 시트로 — 11-12 15:10 녹화(1309)에서 여전히 로그인 화면으로 감
@@ -72,6 +73,13 @@
       '.dbh-e .bar{height:6px;background:#D3E8F5;border-radius:3px;margin-top:7px;overflow:hidden}.dbh-e .bar i{display:block;height:100%;background:#1C88CB;border-radius:3px}';
     (document.head || document.documentElement).appendChild(c);
   }
+
+  // 2026-12-26 LD: 돌고 있는 '로딩 중' 그림이 사진을 전부 받은 뒤(window load)에야 사라져 상품을 가리던 것 → 글자와 뼈대가 뜨면(이 스크립트가 도는 때) 바로 숨김
+  //   (12-25 녹화 1543: 28초 동안 그 그림만 두 번 누르고 나감. 사진은 뒤에서 그대로 이어 받음)
+  function loaderOff() {
+    [].forEach.call(document.querySelectorAll('.loader'), function (e) { e.style.display = 'none'; });
+  }
+  try { loaderOff(); } catch (e) {}
 
   // D
   function smallChat() {
