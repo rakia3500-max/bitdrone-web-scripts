@@ -25,6 +25,7 @@
    P(11-18): 단품 상품(MIC3 송신기 1373)에 '수신기·케이스 없음 + 세트 보기' 줄 (네이버에서 세트로 알고 왔다가 1분 안에 나감)
    W(11-23): 필기 기출문제 화면 위·끝에 '입문 드론 보기 · 자격증·교육 카톡 상담' 줄 (11-22 녹화, 37분 문제만 풀고 나감)
    Y(11-23): 산업용 상품 PC 상세 — 내려가면 화면 아래 띠(가격·카톡 견적 요청·전화·구매하기) (11-22 녹화 1572)
+   PT(12-24): PC 추가상품 상자 위에 '추가 구성품 가격 한눈에 보기' 접는 표, 줄을 누르면 담김 (12-23 녹화 1318·1294)
    Z(11-30): 회원가입·로그인 뒤 첫 화면 대신 보던 상품 화면으로 — 상품 번호만 이 탭 sessionStorage에, 가입 완료 '로그인'·가입에서 온 로그인 화면에 returnUrl, 네이버 단추 숨은 칸도
    U(11-30): 예약 판매 필수 상자('입고 후 순차배송') 위 안내 줄 + 안 고르고 네이버페이 누르면 상자로 안내(1442 등)
    U2(12-02): 상자 이름이 '예약 판매 (필수)'이고 고를 값이 '입고 후 순차배송'인 상품(동글 1254)에도 U가 붙게
@@ -714,6 +715,43 @@
     ch.style.margin = '8px 0 4px';
   }
 
+  // 2026-12-24 PT: 추가상품 상자가 3개 이상인 상품(PC) — 상자 위에 '추가 구성품 가격 한눈에 보기' 접는 표. 줄을 누르면 아래 상자에서 고른 것과 똑같이 담김
+  //   (12-23 녹화: M400 RTK 플러스 콤보 1318 상자 17번·M4D 1294 상자 6번을 하나씩 열어 값을 보고 견적 없이 나감). 이름·값은 상자에 있는 글자 그대로 읽음
+  function addPriceTable() {
+    if (path.indexOf('goods_view') < 0 || document.querySelector('.dbh-pt')) return;
+    var box = document.querySelector('.item_add_option_box'), sels = document.querySelectorAll('.item_add_option_box select[name^="addGoodsInput"]');
+    if (!box || !box.offsetParent || sels.length < 3) return;
+    var rows = '', cnt = 0;
+    [].forEach.call(sels, function (s, si) {
+      var dl = s.closest('dl'), first = true, cat = txt(dl && dl.querySelector('dt')).replace(/\s*\(필수\)/, '');
+      [].forEach.call(s.options, function (o, oi) {
+        var m = o.text.replace(/\s+/g, ' ').trim().match(/^(.*?)\s*\(\s*\+\s*([\d,]+)\s*원\s*\)$/);
+        if (!m || o.disabled) return;
+        rows += (first ? '<div class="c">' + cat + '</div>' : '') + '<a href="#" class="r" data-s="' + si + '" data-o="' + oi + '"><span>' + m[1] + '</span><b>+' + m[2] + '원</b></a>';
+        first = false; cnt++;
+      });
+    });
+    if (cnt < 4) return;
+    if (!document.getElementById('dbh-pt-css')) {
+      var st = document.createElement('style'); st.id = 'dbh-pt-css';
+      st.textContent = '.dbh-pt{clear:both;float:left;width:100%;box-sizing:border-box;margin:0 0 12px;border:1px solid #1C88CB;background:#fff;text-align:left;font-size:13px;line-height:1.45;color:#333D4B}' +
+        '.dbh-pt summary{padding:10px 14px;cursor:pointer;font-weight:700;color:#191F28;background:#F2F8FD}.dbh-pt summary i{font-style:normal;font-weight:400;color:#6B7684;margin-left:6px}' +
+        '.dbh-pt .c{padding:9px 14px 2px;font-size:12px;color:#6B7684}.dbh-pt a.r{display:flex;justify-content:space-between;gap:12px;padding:5px 14px;color:#333D4B!important;text-decoration:none}' +
+        '.dbh-pt a.r:hover{background:#F2F8FD}.dbh-pt a.r b{white-space:nowrap;color:#191F28}.dbh-pt p{margin:8px 0 0;padding:9px 14px;border-top:1px solid #E5E8EB;font-size:12.5px;color:#4E5968}';
+      (document.head || document.documentElement).appendChild(st);
+    }
+    var d = document.createElement('details'); d.className = 'dbh-pt';
+    d.innerHTML = '<summary>추가 구성품 가격 한눈에 보기<i>' + cnt + '개</i></summary>' + rows + '<p>누르면 아래에 담겨요. 장바구니에 담으면 견적서도 바로 뽑을 수 있어요.</p>';
+    d.addEventListener('click', function (e) {
+      var a = e.target.closest('a.r'); if (!a) return;
+      e.preventDefault();
+      var s = sels[+a.getAttribute('data-s')], $ = window.jQuery; if (!s || !$) return;
+      s.selectedIndex = +a.getAttribute('data-o');
+      $(s).trigger('chosen:updated').trigger('change');
+    });
+    box.parentNode.insertBefore(d, box);
+  }
+
   function visitLater() {   // 단계마다 따로 시도(한 단계가 페이지가 덜 그려져 실패해도 나머지·다시 시도는 그대로) — 11-19 1572 실화면에서 아이콘·숨김이 통째로 빠진 것
     var go = function () { [visitRule, infoCard, tiles4, chipsUp].forEach(function (f) { try { f(); } catch (e) {} }); };
     go(); [800, 1500, 3000, 5000, 8000].forEach(function (t) { setTimeout(go, t); });
@@ -951,6 +989,7 @@
     css();
     try { quoteDocs(); setTimeout(quoteDocs, 1500); } catch (e) {}
     try { fitTable(); setTimeout(fitTable, 1500); } catch (e) {}
+    if (!mob) { try { addPriceTable(); [1500, 4000].forEach(function (t) { setTimeout(addPriceTable, t); }); } catch (e) {} }
     try { testLinks(); } catch (e) {}
     try { priceWatch(); } catch (e) {}
     try { telUnifyLater(); } catch (e) {}
