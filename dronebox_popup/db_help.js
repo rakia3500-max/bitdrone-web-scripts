@@ -12,6 +12,7 @@
    C-PC(11-18): PC 로그인 화면이 '바로 구매'로 열렸을 때 '비회원으로 바로 주문하기' 상자를 맨 위로 (11-14·16·17 매빅3E 녹화, 7초 만에 되돌아감)
    R2(11-18): 로그인 화면 경로 줄의 깨진 글자 '/data/coupon_image/login-coupo' → '로그인'
    A(11-18): PC 장바구니에 산업용 상품이 있으면 '이 구성으로 견적서 출력 / 전화 상담' 안내 줄 (M5T·M5TD 장바구니 이탈 3건, 사장님 시안 A 승인)
+   QM(12-30): 휴대폰 산업용 견적 길 — ① 구매 창 단추 위 견적 줄(QG2)이 손님 화면에 안 생기던 것 고침(창 내용이 늦게 생김 → 늦게·누를 때 다시 넣음) ② 장바구니 '전체주문' 위에 견적 상자 (12-29 녹화 1565)
    A2(11-19): 산업용 상품 화면 — PC 추가상품 칸 바로 아래 '고른 구성으로 견적 받기 [카톡][전화]', 휴대폰은 아래 구매 띠 안내 줄을 견적 안내로 (M5T 1572 추가상품만 고르다 나간 3명)
    N(11-19): 드론박스 전화번호를 0507-1337-7089 하나로 (사장님 "메일 support@bit-drone.com · 전화 0507-1337-7089 이 두 개로")
       화면 글자·tel: 링크의 070-7811-4422 → 0507-1337-7089. 상품 자료·기본정보 속 옛 번호는 그대로라 이 스크립트를 빼면 원래대로
@@ -504,6 +505,41 @@
     wrap.parentNode.insertBefore(c, wrap);
   }
 
+  // 2026-12-30 QM: 휴대폰 산업용 견적 길 (12-29 녹화: 독4 1565 손님 2명이 추가상품을 고른 뒤 견적을 안 누르고 나감)
+  //   ① 구매 창 단추 줄 바로 위 견적 줄(QG2와 같은 글) — 창 내용이 늦게 생겨 처음 한 번에는 못 찾음  ② 장바구니 주문 단추 위 견적 상자
+  function quoteMob() {
+    var lk = 'color:#1C88CB;font-weight:700;text-decoration:underline;white-space:nowrap', c;
+    if (path.indexOf('goods_view') >= 0 && document.querySelector('.dbh-qg') && !document.querySelector('.dbh-qg2')) {
+      var bar = [].filter.call(document.querySelectorAll('.ly_buy_dn .detail_prd_btn'), function (e) { return !e.closest('.js_goods_view_buy_btn'); })[0];
+      if (bar) {
+        c = document.createElement('div'); c.className = 'dbh-qg2';
+        c.style.cssText = 'margin:0 15px 8px;padding:8px 12px;background:#F2F8FD;border-left:3px solid #1C88CB;font-size:13px;line-height:1.45;color:#333D4B;text-align:left';
+        c.innerHTML = '<b>견적·상담</b> 후 구매하셔도 돼요 · <a data-q="k" style="' + lk + '">카톡 견적</a> · <a href="tel:' + IND_TEL + '" style="' + lk + '">전화 ' + IND_TEL + '</a>';
+        c.querySelector('[data-q="k"]').addEventListener('click', function (e) { e.preventDefault(); kakao(); });
+        bar.parentNode.insertBefore(c, bar);
+      }
+    }
+    var ord = path.indexOf('/order/cart') >= 0 && document.querySelector('.btn_wish_bx');
+    if (ord && !document.querySelector('.dbh-qm')) {
+      var names = [].map.call(document.querySelectorAll('a[href*="goods_view.php?goodsNo="]'), txt).join(' ');
+      if (!IND.test(names)) return;
+      var bs = 'flex:1;display:block;padding:12px 4px;font-weight:700;font-size:14px;text-align:center;text-decoration:none;box-sizing:border-box;';
+      c = document.createElement('div'); c.className = 'dbh-qm';
+      c.style.cssText = 'margin:14px 10px;padding:14px;border:2px solid #1C88CB;background:#F2F8FD;text-align:left';
+      c.innerHTML = '<div style="font-size:15px;font-weight:700;color:#191F28">산업용 장비는 견적·상담 후 구매하셔도 됩니다</div>' +
+        '<div style="font-size:13px;color:#4E5968;margin:4px 0 10px;line-height:1.5">지금 담은 구성을 알려 주시면 견적서와 납기를 안내해 드려요. (평일 09:00~18:00)</div>' +
+        '<div style="display:flex;gap:8px"><a data-q="k" style="' + bs + 'background:#1C88CB;color:#fff!important">카톡으로 견적 받기</a>' +
+        '<a href="tel:' + IND_TEL + '" style="' + bs + 'border:1px solid #1C88CB;color:#1C88CB!important;background:#fff">전화 상담</a></div>';
+      c.querySelector('[data-q="k"]').addEventListener('click', function (e) { e.preventDefault(); kakao(); });
+      ord.parentNode.insertBefore(c, ord);
+    }
+  }
+  function quoteMobLater() {
+    var go = function () { try { quoteMob(); } catch (e) {} };
+    [0, 800, 2000, 4500].forEach(function (t) { setTimeout(go, t); });
+    document.addEventListener('click', function () { setTimeout(go, 300); }, true);
+  }
+
   // 2026-11-19 A2: 산업용 상품 화면 견적 안내 (상품 이름으로 판정 — IND 정규식은 장바구니 A와 같음)
   function quoteGoods() {
     if (path.indexOf('goods_view') < 0 || document.querySelector('.dbh-qg')) return;
@@ -965,6 +1001,7 @@
     if (!mob) { try { npPc(); } catch (e) {} }
     if (!mob) { try { quoteGoods(); } catch (e) {} }
     if (!mob) { try { indBar(); setTimeout(indBar, 2000); } catch (e) {} }
+    if (mob) { try { setTimeout(quoteMobLater, 0); } catch (e) {} }   // 12-30 QM (quoteGoods 뒤에 돌게)
     if (!mob) return;                         // B·C·D·E는 휴대폰 화면만 (X는 CSS로 PC도)
     [smallChat, buyNote, guestUp, freeShip, quoteGoods].forEach(function (f) { try { f(); } catch (e) {} });   // quoteGoods는 buyNote 뒤(그 줄을 바꿈)
   }
