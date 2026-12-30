@@ -20,6 +20,7 @@
    G(11-18): 상세 구성품 이름(에어3S 콤보 'DJI 숄더 백')을 누르면 구성품 사진이 뜨게 (1555 녹화, 6번 연속 클릭)
    V(11-19): '구매시 방문 납품' 줄 — 빛드론과 같게 판매가 700만 원 이상만 보이고, 미만은 숨김(없는 700만↑ 상품엔 넣음)
    S(11-19): 검색 결과 위 '대표 기체' 띠(검색정렬 시안 B안) + 검색 화면 'BEST n' 숨김(C안)
+   UN(12-30): '중고' 검색 결과 맨 위에 '판매 중인 중고 없음' 안내 + PC 상품 화면의 빈 '검수 중고상품 보기' 링크 숨김 (12-29 녹화, 중고를 두 번 검색)
    T(11-19): 상품 화면 아이콘 4칸(빛드론과 같은 모양·규칙, 'DJI 정품') + 모델명·구매혜택·배송비 줄 숨김(휴대폰 배송정보 칸도) — 사장님 시안 OK
    K2(11-19): 휴대폰 상품 화면 구매 창이 열려 있는 동안 상담 동그라미 숨김(가격 줄을 가림)
    I(11-19): PC 상세 정보 줄(제조사~고객상담)을 연회색 카드 2칸으로 + 추가상품 이름 칸 단어 단위 줄바꿈 + 이름·값 줄 세로 쌓임 방지(값 칸 남은 폭)
@@ -838,6 +839,30 @@
     at.parentNode.insertBefore(box, at);
   }
 
+  // 2026-12-30 UN: 중고(검수상품) — 검색 안내 상자 + 상품이 0개인 분류(003)로 가는 PC 링크 숨김 (휴대폰은 X에서 이미 숨김)
+  //   중고 판매를 다시 시작하면 이 함수를 빼면 원래대로
+  function usedNote() {
+    if (path.indexOf('goods_view') >= 0 && !mob) {
+      [].forEach.call(document.querySelectorAll('a[href*="cateCd=003"]'), function (a) { if (/검수\s*중고/.test(txt(a) || a.textContent)) a.style.display = 'none'; });
+      return;
+    }
+    if (path.indexOf('goods_search') < 0 || document.querySelector('.dbh-un')) return;
+    var m = location.search.match(/[?&]keyword=([^&]*)/), k = ''; if (!m) return;
+    try { k = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return; }
+    if (!/중고|검수\s*상품|리퍼/.test(k)) return;
+    var at = mob ? document.getElementById('goodslist') : ((document.querySelector('.goods_list_cont') || {}).parentNode || (document.querySelector('.goods_no_data') || {}).parentNode);
+    if (!at || !at.parentNode) return;
+    var bs = 'display:inline-block;padding:10px 16px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;margin:0 6px 0 0;';
+    var c = document.createElement('div'); c.className = 'dbh-un';
+    c.style.cssText = 'clear:both;box-sizing:border-box;margin:' + (mob ? '12px' : '14px 0 18px') + ';padding:14px 16px;border:1px solid #1C88CB;background:#F2F8FD;text-align:left';
+    c.innerHTML = '<div style="font-size:15px;font-weight:700;color:#191F28;line-height:1.4">지금 판매 중인 중고 상품은 없습니다</div>' +
+      '<div style="font-size:13px;color:#4E5968;margin:4px 0 10px;line-height:1.5">아래에 나오는 상품은 모두 새 상품입니다. 찾는 기종과 예산을 알려 주시면 맞는 새 상품을 안내해 드려요.</div>' +
+      '<a data-q="k" style="' + bs + 'background:#1C88CB;color:#fff!important">카톡으로 묻기</a>' +
+      '<a href="tel:' + TEL + '" style="' + bs + 'border:1px solid #1C88CB;color:#1C88CB!important;background:#fff">전화 ' + TEL + '</a>';
+    c.querySelector('[data-q="k"]').addEventListener('click', function (e) { e.preventDefault(); kakao(); });
+    at.parentNode.insertBefore(c, at);
+  }
+
   // 2026-11-20 P: 추가상품 목록의 금액 '( +1,489,000원 )'이 괄호 뒤에서 끊겨 아랫줄로 넘어감(사장님 캡처, 인스파이어 3) →
   //   금액을 '(+1,489,000원)' 한 덩어리(줄바꿈 안 함)로 묶음. PC 드롭다운(chosen)·휴대폰 구매 창 목록 모두. 목록은 열 때마다 다시 그려져서 지켜보다가 다시 묶음.
   var PRICE_RE = /\(\s*([+\-]?\s*[\d,]+\s*원)\s*\)\s*$/;
@@ -992,6 +1017,7 @@
     try { telUnifyLater(); } catch (e) {}
     try { visitLater(); } catch (e) {}
     try { searchStrip(); setTimeout(searchStrip, 1500); } catch (e) {}
+    try { usedNote(); setTimeout(usedNote, 1500); } catch (e) {}      // 12-30 UN
     try { quoteCart(); } catch (e) {}
     try { partPicsLater(); } catch (e) {}
     [qaHelp, crumbFix, couponHelp, crumbLogin, backToGoods, fillLoginReturn, reserveHint, setGuide].forEach(function (f) { try { f(); } catch (e) {} });   // PC·휴대폰 모두
