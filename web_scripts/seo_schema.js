@@ -11,6 +11,8 @@
  * - 12-24 추가: 드론박스 상세 설명 안에 남아 있는 Product 마이크로데이터(가격 없음)를 걷어 낸다.
  *   서치콘솔 제품 스니펫 "'offers', 'review' 또는 'aggregateRating'을 지정해야 합니다" 오류의 원인(상품 10개).
  *   상세 안 Article·HowTo·FAQPage 표시와 화면에 보이는 글은 건드리지 않는다. Product는 이 스크립트의 JSON-LD 하나만 남긴다.
+ * - 12-30 추가: 빛드론 첫 화면·이용안내에 배송비·반품 기준(판매자 전체 기준). 값은 손님 화면 안내 글과 같게만 적는다.
+ *   카페24가 내보내는 Organization 과 같은 @id 를 써서 한 회사로 합쳐지게 한다. 배송비·반품 규정이 바뀌면 여기도 고칠 것.
  */
 (function () {
   var host = location.hostname, path = location.pathname;
@@ -104,13 +106,40 @@
     return n;
   }
 
+  /* 빛드론 배송비·반품 기준 (상품 상세 '배송정보·교환 및 반품정보'와 이용안내 글 그대로) */
+  function bitPolicies(org) {
+    var won = function (v) { return { '@type': 'MonetaryAmount', value: v, currency: 'KRW' }; };
+    var kr = { '@type': 'DefinedRegion', addressCountry: 'KR' };
+    org['@id'] = 'https://bit-drone.shop/#organization';
+    org.hasShippingService = {
+      '@type': 'ShippingService', name: '택배 배송',
+      description: '50,000원 이상 무료, 미만 3,500원. 도서·산간 일부 지역은 배송비가 추가될 수 있습니다.',
+      fulfillmentType: 'https://schema.org/FulfillmentTypeDelivery',
+      shippingConditions: [
+        { '@type': 'ShippingConditions', shippingDestination: kr, orderValue: { '@type': 'MonetaryAmount', minValue: 0, maxValue: 49999, currency: 'KRW' }, shippingRate: won(3500) },
+        { '@type': 'ShippingConditions', shippingDestination: kr, orderValue: { '@type': 'MonetaryAmount', minValue: 50000, currency: 'KRW' }, shippingRate: won(0) }
+      ]
+    };
+    org.hasMerchantReturnPolicy = {
+      '@type': 'MerchantReturnPolicy', applicableCountry: 'KR', returnPolicyCountry: 'KR',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 7,
+      returnMethod: 'https://schema.org/ReturnByMail',
+      returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+      itemDefectReturnFees: 'https://schema.org/FreeReturn',
+      merchantReturnLink: 'https://bit-drone.shop/shopinfo/guide.html'
+    };
+    return org;
+  }
+
   function run() {
+    if (isBit && path === '/shopinfo/guide.html') add(bitPolicies({ '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.url }));
     var isHome = isBit ? (path === '/' || path === '/index.html')
                        : (path === '/' || path === '/index.php' || /^\/main\/index\.php$/.test(path));
     if (isHome) {
       var org = { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.url, description: SITE.desc };
       var logo = document.querySelector('img[alt*="로고"], img[alt*="logo" i], .logo img, #logo img, h1 img');
       if (logo && logo.src) org.logo = absUrl(logo.getAttribute('src'));
+      if (isBit) bitPolicies(org);
       add(org);
       add({
         '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.url,
