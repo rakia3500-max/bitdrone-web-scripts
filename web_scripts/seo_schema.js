@@ -131,6 +131,19 @@
     return org;
   }
 
+  /* 드론박스 스킨 정보표(Product JSON-LD)에 description 이 없으면 그 페이지의 메타 설명을 그대로 넣는다. (2026-12-31) */
+  function fillDescription() {
+    var desc = meta('meta[name="description"]');
+    if (!desc) return;
+    var list = document.querySelectorAll('script[type="application/ld+json"]');
+    for (var i = 0; i < list.length; i++) {
+      try {
+        var d = JSON.parse(list[i].text || '');
+        if (d && d['@type'] === 'Product' && !d.description) { d.description = desc; list[i].text = JSON.stringify(d); }
+      } catch (e) { /* 무시 */ }
+    }
+  }
+
   function run() {
     if (isBit && path === '/shopinfo/guide.html') add(bitPolicies({ '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.url }));
     var isHome = isBit ? (path === '/' || path === '/index.html')
@@ -149,6 +162,7 @@
 
     if (isBox && /\/goods\/goods_view\.php/.test(path)) {
       stripDetailProduct();
+      fillDescription();
       var js = '';
       for (var i = 0; i < document.scripts.length; i++) if (!document.scripts[i].src) js += (document.scripts[i].text || '') + '\n';
       var price = (js.match(/['"]setGoodsPrice['"]\s*:\s*['"]([\d.]+)['"]/) || [])[1];
